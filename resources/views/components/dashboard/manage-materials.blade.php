@@ -26,7 +26,6 @@
                 $icons   = ['code','storage','terminal','dataset','menu_book'];
                 $color   = $colors[$loop->index % 3];
                 $icon    = $icons[$loop->index % 5];
-                $waktu   = $materi->estimasi_waktu == 0 ? 'Tak Terbatas' : $materi->estimasi_waktu . ' menit';
             @endphp
             <div class="group flex items-center gap-space-sm px-space-lg py-space-md hover:bg-surface-container-low transition-colors cursor-pointer"
                  onclick="switchTab('kelola-materi')">
@@ -56,7 +55,6 @@
                             '{{ addslashes($materi->judul) }}',
                             '{{ $materi->kategori }}',
                             '{{ $materi->level }}',
-                            {{ $materi->estimasi_waktu }},
                             '{{ addslashes($materi->deskripsi ?? '') }}'
                         )"
                         class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors">

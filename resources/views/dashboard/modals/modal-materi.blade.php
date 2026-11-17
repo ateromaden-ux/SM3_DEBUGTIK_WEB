@@ -27,17 +27,10 @@
         <form class="flex flex-col gap-space-md px-space-lg py-space-md overflow-y-auto flex-1" id="materi-form" onsubmit="handleMateriSubmit(event)">
             <input type="hidden" id="input-materi-db-id" value=""/>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
-                <div class="flex flex-col gap-space-2xs">
-                    <label class="font-label-badge text-label-badge uppercase text-outline">ID Materi (PK) <span class="text-error">*</span></label>
-                    <input class="w-full h-10 px-space-sm rounded-xl bg-surface-container-low font-code-inline text-code-inline text-on-surface focus:outline-none focus:bg-surface shadow-sm"
-                           id="input-id-materi" placeholder="Contoh: BKMP-10, HTML-01, TIK-2024" required type="text"/>
-                </div>
-                <div class="flex flex-col gap-space-2xs">
-                    <label class="font-label-badge text-label-badge uppercase text-outline">Estimasi Waktu (menit) <span class="text-error">*</span></label>
-                    <input class="w-full h-10 px-space-sm rounded-xl bg-surface-container-low font-code-inline text-code-inline text-on-surface focus:outline-none focus:bg-surface shadow-sm"
-                           id="input-estimasi-waktu" type="number" min="0" max="999" value="45" required/>
-                </div>
+            <div class="flex flex-col gap-space-2xs">
+                <label class="font-label-badge text-label-badge uppercase text-outline">ID Materi (PK) <span class="text-error">*</span></label>
+                <input class="w-full h-10 px-space-sm rounded-xl bg-surface-container-low font-code-inline text-code-inline text-on-surface focus:outline-none focus:bg-surface shadow-sm"
+                       id="input-id-materi" placeholder="Contoh: BKMP-10, HTML-01, TIK-2024" required type="text"/>
             </div>
 
             <div class="flex flex-col gap-space-2xs">
@@ -101,6 +94,21 @@
                 </div>
                 <div id="materi-file-preview" class="hidden flex-col gap-space-xs mt-space-xs"></div>
                 <div id="materi-saved-attachments" class="hidden flex-col gap-space-xs"></div>
+
+                {{-- Opsi Izinkan Unduh Dokumen PDF --}}
+                <div class="mt-space-xs p-space-sm rounded-xl bg-surface-container-low border border-outline-variant/30 flex items-center justify-between">
+                    <div class="flex items-center gap-space-xs">
+                        <span class="material-symbols-outlined text-primary text-[20px]">download_for_offline</span>
+                        <div class="flex flex-col">
+                            <span class="font-body-sm text-body-sm font-semibold text-on-surface">Izinkan siswa mengunduh PDF</span>
+                            <span class="font-label-badge text-label-badge text-outline">Jika dinonaktifkan, siswa hanya dapat membaca online di aplikasi</span>
+                        </div>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="input-boleh-unduh" class="sr-only peer" checked>
+                        <div class="w-11 h-6 bg-surface-container-high peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                    </label>
+                </div>
             </div>
 
             <div class="flex items-center justify-end gap-space-sm pt-space-sm border-t border-surface-container">

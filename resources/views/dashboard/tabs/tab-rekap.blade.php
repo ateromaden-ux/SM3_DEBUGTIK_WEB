@@ -76,4 +76,43 @@
         </div>
     </div>
 
+    <!-- Grafik Perkembangan Nilai -->
+    <div class="mt-space-xl bg-surface-container-lowest p-space-lg rounded-xl border border-outline-variant/20 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md mb-space-lg">
+            <div>
+                <h2 class="font-headline-md text-headline-md font-bold text-on-surface">Grafik Perkembangan Nilai</h2>
+                <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Tren evaluasi dan progres pengerjaan kuis siswa per percobaan.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-space-sm">
+                <div class="flex items-center gap-2">
+                    <label for="materiSelect" class="font-body-sm text-body-sm font-medium text-on-surface-variant">Materi:</label>
+                    <select id="materiSelect" class="bg-surface px-space-sm py-1.5 rounded-lg border border-outline-variant text-body-sm font-medium focus:ring-2 focus:ring-primary outline-none">
+                        @forelse($materiList ?? [] as $m)
+                            <option value="{{ $m->id }}">{{ $m->judul }}</option>
+                        @empty
+                            <option value="">Belum ada materi</option>
+                        @endforelse
+                    </select>
+                </div>
+                <div class="flex items-center gap-2">
+                    <label for="siswaSelect" class="font-body-sm text-body-sm font-medium text-on-surface-variant">Siswa:</label>
+                    <select id="siswaSelect" class="bg-surface px-space-sm py-1.5 rounded-lg border border-outline-variant text-body-sm font-medium focus:ring-2 focus:ring-primary outline-none">
+                        <option value="all">Semua siswa (rata-rata)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="relative w-full" style="min-height: 320px;">
+            <canvas id="nilaiChart" height="320"></canvas>
+            <div id="chartEmptyState" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-surface-container-lowest/90 text-outline font-body-sm rounded-lg">
+                <span class="material-symbols-outlined text-4xl mb-2 text-outline/40">query_stats</span>
+                <p class="font-medium text-on-surface-variant">Belum ada data evaluasi kuis</p>
+                <p class="text-xs text-outline mt-1">Siswa belum melakukan percobaan pengerjaan kuis pada materi ini.</p>
+            </div>
+        </div>
+    </div>
+
 </div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ asset('js/pages/rekap-grafik.js') }}"></script>

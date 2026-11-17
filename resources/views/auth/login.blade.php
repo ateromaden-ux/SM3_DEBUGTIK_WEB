@@ -60,7 +60,7 @@
                 <p class="text-sm text-slate-500">Gunakan email dan kata sandi akun guru kamu.</p>
             </div>
 
-            <form class="space-y-4" method="POST" action="{{ route('login') }}" id="login-form" novalidate>
+            <form class="space-y-4" method="POST" action="{{ route('login.submit') }}" id="login-form" novalidate>
                 @csrf
 
                 <!-- Email -->

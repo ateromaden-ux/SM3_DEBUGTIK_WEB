@@ -80,7 +80,6 @@ class MateriBelajarSeeder extends Seeder
             'id_lab' => 'LAB-CSS-01',
             'deskripsi_kasus' => 'Fix CSS box model: padding missing, border double.',
             'kode_soal_awal' => '.box { margin: 10px; padding: 20px; border: 5px solid red; }',
-            'bug_target' => 'padding: 20px;',
             'solusi_fix' => '.box { margin: 10px; padding: 30px; border: 5px solid red; }',
             'tingkat_kesulitan' => 'mudah',
             'poin_max' => 100,

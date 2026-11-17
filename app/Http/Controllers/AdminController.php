@@ -2,36 +2,51 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreGuruRequest;
+use App\Http\Requests\UpdateGuruPasswordRequest;
 use App\Models\Guru;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class AdminController extends Controller
 {
     public function index()
     {
         $gurus = Guru::all();
+
         return view('admin.dashboard', compact('gurus'));
     }
 
-    public function storeGuru(Request $request)
+    public function storeGuru(StoreGuruRequest $request)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:gurus,email',
-            'password' => 'required|string|min:6',
-        ]);
+        $data = $request->validated();
 
         Guru::create([
-            'nip' => 'G-' . rand(10000, 99999),
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'password' => $data['password'], // Model auto-hashes karena cast 'hashed'
             'role' => 'teacher',
-            'sekolah' => 'Sekolah',
+            'sekolah' => $data['sekolah'] ?? 'SMA Negeri 1 Jakarta',
             'active' => true,
         ]);
 
         return redirect()->route('admin.dashboard')->with('success', 'Akun guru berhasil dibuat!');
+    }
+
+    public function updatePassword(UpdateGuruPasswordRequest $request, Guru $guru)
+    {
+        if ($guru->role !== 'teacher') {
+            return response()->json(['success' => false, 'message' => 'Tidak diizinkan mengubah password admin.'], 403);
+        }
+
+        $guru->update(['password' => $request->password]);
+
+        $guru->apiTokens()->delete();
+        $guru->setRememberToken(Str::random(60));
+        $guru->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Password berhasil diganti.',
+        ]);
     }
 }

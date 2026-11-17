@@ -26,6 +26,8 @@ class DatabaseSeeder extends Seeder
         $this->call([
             AdminSeeder::class,
             GuruSeeder::class,
+            MateriBelajarSeeder::class,
+            LabPraktikSeeder::class,
         ]);
     }
 }

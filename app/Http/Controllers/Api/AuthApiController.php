@@ -150,7 +150,7 @@ class AuthApiController extends Controller
 
     /**
      * PUT /api/auth/profile
-     * Update profil siswa (nama, kelas, no_hp, foto_profil).
+     * Update profil siswa (nama, kelas, no_hp, email).
      */
     public function updateProfile(Request $request)
     {
@@ -161,17 +161,11 @@ class AuthApiController extends Controller
         }
 
         $validated = $request->validate([
-            'name' => 'sometimes|string|max:255',
-            'kelas' => 'sometimes|nullable|string|max:20',
-            'no_hp' => 'sometimes|nullable|string|max:15',
-            'foto' => 'sometimes|image|max:2048', // maks 2 MB
+            'name' => 'required|string|max:100',
+            'kelas' => 'nullable|string|max:50',
+            'no_hp' => ['nullable', 'string', 'regex:/^(\+?[0-9]{8,15})$/'],
+            'email' => 'required|email|unique:users,email,' . $user->id,
         ]);
-
-        if ($request->hasFile('foto')) {
-            $path = $request->file('foto')->store('profil/siswa', 'public');
-            $validated['foto_profil'] = $path;
-            unset($validated['foto']);
-        }
 
         $user->update($validated);
 
@@ -183,7 +177,33 @@ class AuthApiController extends Controller
     }
 
     /**
-     * PUT /api/auth/change-password
+     * POST /api/auth/profile/photo
+     * Upload foto profil siswa.
+     */
+    public function uploadPhoto(Request $request)
+    {
+        $user = $request->user();
+
+        $request->validate([
+            'foto' => 'required|image|mimes:jpeg,png,webp|max:2048',
+        ]);
+
+        if ($user->foto_profil) {
+            Storage::disk('public')->delete($user->foto_profil);
+        }
+
+        $path = $request->file('foto')->store('profil', 'public');
+        $user->update(['foto_profil' => $path]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Foto profil berhasil diubah.',
+            'data' => ['foto_profil' => Storage::disk('public')->url($path)],
+        ]);
+    }
+
+    /**
+     * PUT /api/auth/password
      * Ganti password siswa.
      */
     public function changePassword(Request $request)

@@ -173,8 +173,6 @@ function toggleModal(open) {
         document.getElementById('modal-title').innerText = '+ Tambah Materi Belajar Baru';
         document.getElementById('input-materi-db-id').value = '';
         document.getElementById('materi-form').reset();
-        const est = document.getElementById('input-estimasi-waktu');
-        if (est) est.value = 45;
         _materiPendingFiles = [];
         renderMateriFilePreview();
         const saved = document.getElementById('materi-saved-attachments');
@@ -182,16 +180,14 @@ function toggleModal(open) {
     }
 }
 
-function openEditorModal(dbId, idMateri, title, category, level, time, deskripsi) {
+function openEditorModal(dbId, idMateri, title, category, level, deskripsi) {
     document.getElementById('modal-title').innerText      = 'Edit Materi: ' + idMateri;
     document.getElementById('input-materi-db-id').value   = dbId;
     document.getElementById('input-id-materi').value      = idMateri;
     document.getElementById('input-judul-materi').value   = title;
     document.getElementById('input-kategori').value       = category;
     document.getElementById('input-level-materi').value   = level;
-    const est = document.getElementById('input-estimasi-waktu');
-    if (est) est.value = time ?? 45;
-    document.getElementById('input-deskripsi').value      = deskripsi;
+    document.getElementById('input-deskripsi').value      = deskripsi || '';
 
     _materiPendingFiles = [];
     renderMateriFilePreview();
@@ -236,7 +232,7 @@ function handleMateriSubmit(e) {
         judul:          document.getElementById('input-judul-materi').value,
         kategori:       document.getElementById('input-kategori').value,
         level:          document.getElementById('input-level-materi').value,
-        estimasi_waktu: document.getElementById('input-estimasi-waktu')?.value || 45,
+        estimasi_waktu: 0,
         deskripsi:      document.getElementById('input-deskripsi').value,
     };
 
@@ -362,6 +358,8 @@ async function uploadMateriAttachments(materiId) {
     if (!_materiPendingFiles.length) { return; }
     const fd = new FormData();
     _materiPendingFiles.forEach(f => fd.append('files[]', f));
+    const bolehUnduhEl = document.getElementById('input-boleh-unduh');
+    fd.append('boleh_unduh', bolehUnduhEl ? (bolehUnduhEl.checked ? '1' : '0') : '1');
     fd.append('_token', CSRF);
     try {
         await fetch(`/api/attachment/materi/${materiId}`, { method: 'POST', body: fd });

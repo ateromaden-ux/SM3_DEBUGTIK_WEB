@@ -46,8 +46,13 @@ class MateriBelajar extends Model
         return $this->morphMany(Attachment::class, 'attachable');
     }
 
-    public function labPraktik()
+    public function lab()
     {
-        return $this->hasMany(LabPraktik::class, 'materi_id');
+        return $this->hasOne(LabPraktik::class, 'materi_id');
+    }
+
+    public function riwayatNilai()
+    {
+        return $this->hasMany(RiwayatNilai::class, 'materi_id');
     }
 }

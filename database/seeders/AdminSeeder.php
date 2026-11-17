@@ -10,9 +10,14 @@ class AdminSeeder extends Seeder
 {
     public function run(): void
     {
-        // Admin utama
+        // Super Admin (untuk /admin/login)
+        \App\Models\SuperAdmin::updateOrCreate(
+            ['username' => 'admin'],
+            ['password' => Hash::make('admin123')]
+        );
+
+        // Admin utama (Guru role lab_admin)
         Guru::create([
-            'nip' => 'ADMIN001',
             'name' => 'Super Admin Utama',
             'email' => 'admin@sekolah.sch.id',
             'password' => Hash::make('Admin123!'),

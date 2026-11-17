@@ -65,7 +65,6 @@
             <div class="divide-y divide-outline-variant/10">
                 @forelse($materiList as $materi)
                 @php
-                    $waktu       = ($materi->estimasi_waktu == 0) ? 'Tak Terbatas' : $materi->estimasi_waktu . ' menit';
                     $jumlahSoal  = $materi->kuis->count();
                     $isPublished = $materi->kuisSettings?->isPublished();
                     $icons       = ['code','storage','terminal','dataset','menu_book'];
@@ -118,7 +117,6 @@
                                 '{{ addslashes($materi->judul) }}',
                                 '{{ $materi->kategori }}',
                                 '{{ $materi->level }}',
-                                {{ $materi->estimasi_waktu }},
                                 '{{ addslashes($materi->deskripsi ?? '') }}'
                             )"
                             class="w-9 h-9 rounded-xl bg-surface-container flex items-center justify-center text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors">

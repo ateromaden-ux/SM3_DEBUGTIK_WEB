@@ -17,6 +17,12 @@ class Attachment extends Model
         'mime_type',
         'ukuran',
         'disk',
+        'boleh_unduh',
+    ];
+
+    protected $casts = [
+        'boleh_unduh' => 'boolean',
+        'ukuran' => 'integer',
     ];
 
     // ─── Relasi polymorphic ───────────────────────────────────────────────────

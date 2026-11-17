@@ -316,7 +316,7 @@
                                     <span>Update Terakhir: {{ $materi->updated_at->format('d M Y, H:i') }} oleh {{ $guru->name }}</span>
                                 </div>
                                 <div class="flex items-center gap-space-xs">
-                                    <button class="inline-flex items-center gap-space-2xs px-space-sm py-space-xs rounded-lg bg-surface hover:bg-surface-container text-on-surface font-body-sm text-body-sm font-medium transition-colors shadow-sm" onclick="openEditorModal('{{ $materi->id_materi }}', '{{ $materi->judul }}', '{{ $materi->kategori }}', '{{ $materi->level }}', {{ $materi->estimasi_waktu }})" type="button">
+                                    <button class="inline-flex items-center gap-space-2xs px-space-sm py-space-xs rounded-lg bg-surface hover:bg-surface-container text-on-surface font-body-sm text-body-sm font-medium transition-colors shadow-sm" onclick="openEditorModal('{{ $materi->id_materi }}', '{{ $materi->judul }}', '{{ $materi->kategori }}', '{{ $materi->level }}')" type="button">
                                         <span class="material-symbols-outlined text-[16px]">edit</span>
                                         <span>Edit Materi</span>
                                     </button>
@@ -435,24 +435,16 @@
                 <input class="w-full h-10 px-space-sm rounded-xl bg-surface-container-low font-body-md text-body-md text-on-surface focus:outline-none focus:bg-surface shadow-sm" id="input-judul-materi" placeholder="Contoh: JavaScript Lanjutan: DOM Manipulation & Event Listener" required="" type="text"/>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
-                <div class="flex flex-col gap-space-2xs">
-                    <label class="font-label-badge text-label-badge uppercase text-outline">
-                        Kategori Modul <span class="text-error">*</span>
-                    </label>
-                    <select class="w-full h-10 px-space-sm rounded-xl bg-surface-container-low font-body-sm text-body-sm text-on-surface focus:outline-none focus:bg-surface shadow-sm cursor-pointer" id="input-kategori">
-                        <option value="HTML Dasar">HTML Dasar</option>
-                        <option value="CSS Dasar">CSS Dasar</option>
-                        <option value="JS Dasar">JavaScript Dasar</option>
-                        <option value="Web Responsif">Web Responsif (Flex & Grid)</option>
-                    </select>
-                </div>
-                <div class="flex flex-col gap-space-2xs">
-                    <label class="font-label-badge text-label-badge uppercase text-outline">
-                        Estimasi Waktu Belajar (Menit) <span class="text-error">*</span>
-                    </label>
-                    <input class="w-full h-10 px-space-sm rounded-xl bg-surface-container-low font-code-inline text-code-inline text-on-surface focus:outline-none focus:bg-surface shadow-sm" id="input-estimasi-waktu" max="240" min="10" required="" type="number" value="45"/>
-                </div>
+            <div class="flex flex-col gap-space-2xs">
+                <label class="font-label-badge text-label-badge uppercase text-outline">
+                    Kategori Modul <span class="text-error">*</span>
+                </label>
+                <select class="w-full h-10 px-space-sm rounded-xl bg-surface-container-low font-body-sm text-body-sm text-on-surface focus:outline-none focus:bg-surface shadow-sm cursor-pointer" id="input-kategori">
+                    <option value="HTML Dasar">HTML Dasar</option>
+                    <option value="CSS Dasar">CSS Dasar</option>
+                    <option value="JS Dasar">JavaScript Dasar</option>
+                    <option value="Web Responsif">Web Responsif (Flex & Grid)</option>
+                </select>
             </div>
 
             <div class="p-space-sm rounded-xl bg-surface-container flex items-center justify-between text-body-sm">
@@ -490,13 +482,12 @@
         }
     }
 
-    function openEditorModal(id, title, category, level, time) {
+    function openEditorModal(id, title, category, level) {
         document.getElementById('modal-title').innerText = 'Edit Materi: ' + id;
         document.getElementById('input-id-materi').value = id;
         document.getElementById('input-judul-materi').value = title;
         document.getElementById('input-kategori').value = category;
         document.getElementById('input-level-materi').value = level;
-        document.getElementById('input-estimasi-waktu').value = time;
         toggleModal(true);
     }
 
@@ -506,7 +497,6 @@
         const judul = document.getElementById('input-judul-materi').value;
         const kategori = document.getElementById('input-kategori').value;
         const level = document.getElementById('input-level-materi').value;
-        const waktu = document.getElementById('input-estimasi-waktu').value;
 
         // Send AJAX to backend
         fetch('/kelola-materi', {
@@ -520,7 +510,7 @@
                 judul: judul,
                 kategori: kategori,
                 level: level,
-                estimasi_waktu: waktu,
+                estimasi_waktu: 0,
                 deskripsi: 'Materi ' + kategori,
                 konten: '<p>Materi pembelajaran</p>',
                 tingkat_kesulitan: 1

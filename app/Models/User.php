@@ -58,6 +58,11 @@ class User extends Authenticatable
         return $plaintext; // kirim ke client sekali saja
     }
 
+    public function riwayatNilai()
+    {
+        return $this->hasMany(RiwayatNilai::class);
+    }
+
     public function progressBelajar()
     {
         return $this->hasMany(ProgressBelajar::class);

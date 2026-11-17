@@ -148,6 +148,32 @@ class KuisTikController extends Controller
     // ─── PUBLISH ──────────────────────────────────────────────────────────────
 
     /**
+     * POST /api/kuis/settings
+     */
+    public function updateSettings(Request $request)
+    {
+        $validated = $request->validate([
+            'settings_id' => 'required|exists:kuis_settings,id',
+            'id_kuis' => 'required|string|max:100',
+            'nama_kuis' => 'required|string|max:150',
+            'kkm' => 'required|integer|min:0|max:100',
+        ]);
+
+        $settings = KuisSettings::findOrFail($validated['settings_id']);
+        $settings->update([
+            'id_kuis' => $validated['id_kuis'],
+            'nama_kuis' => $validated['nama_kuis'],
+            'kkm' => $validated['kkm'],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pengaturan kuis berhasil disimpan',
+            'data' => $settings,
+        ]);
+    }
+
+    /**
      * POST /api/kuis/publish/{settings}
      */
     public function publish(KuisSettings $settings)

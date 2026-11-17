@@ -3,72 +3,99 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\MateriBelajar;
 use App\Models\LabPraktik;
+use App\Models\ProgressBelajar;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class LabApiController extends Controller
 {
+    /**
+     * GET /api/lab/{materi}
+     * Ambil data lab praktik untuk materi tertentu.
+     * Tidak mengembalikan solusi_fix ke client.
+     */
     public function getLab($materi_id)
     {
-        $lab = LabPraktik::where('materi_id', $materi_id)->first();
+        $lab = LabPraktik::with('materi')->where('materi_id', $materi_id)->first();
 
         if (!$lab) {
             return response()->json([
-                'status' => 'error',
-                'message' => 'Lab praktik tidak ditemukan untuk materi ini'
+                'success' => false,
+                'message' => 'Lab praktik tidak ditemukan untuk materi ini.',
             ], 404);
         }
 
         return response()->json([
-            'status' => 'success',
+            'success' => true,
             'data' => [
-                'id' => $lab->id,
-                'id_lab' => $lab->id_lab,
-                'deskripsi' => $lab->deskripsi_kasus,
-                'kode_awal' => $lab->kode_soal_awal,
+                'id'                => $lab->id,
+                'id_lab'            => $lab->id_lab,
+                'judul'             => $lab->materi?->judul,
+                'deskripsi'         => $lab->deskripsi_kasus,
+                'kode_awal'         => $lab->kode_soal_awal,
                 'tingkat_kesulitan' => $lab->tingkat_kesulitan,
-                'poin_max' => $lab->poin_max,
-                'test_cases' => $lab->test_cases ?? []
-            ]
+                'poin_max'          => $lab->poin_max,
+                'test_cases'        => $lab->test_cases ?? [],
+                // solusi_fix TIDAK dikirim ke client
+            ],
         ]);
     }
 
+    /**
+     * POST /api/lab/{materi}/submit
+     * Submit jawaban kode lab siswa.
+     */
     public function submitLab(Request $request, $materi_id)
     {
+        $request->validate([
+            'kode' => 'required|string|max:20000',
+        ]);
+
         $lab = LabPraktik::where('materi_id', $materi_id)->first();
-        
+
         if (!$lab) {
-            return response()->json(['status' => 'error', 'message' => 'Lab not found'], 404);
+            return response()->json([
+                'success' => false,
+                'message' => 'Lab praktik tidak ditemukan untuk materi ini.',
+            ], 404);
         }
 
-        $kode_siswa = $request->input('kode');
-        
-        // Logika evaluasi sederhana (misal: cek string match solusi_fix)
-        // Idealnya pakai sandbox runner, tapi untuk MVP cek string match / regex
-        $is_correct = str_contains($kode_siswa, $lab->solusi_fix);
-        $poin = $is_correct ? $lab->poin_max : 0;
+        // Normalisasi whitespace sebelum membandingkan
+        $normalize = fn(string $s): string => preg_replace('/\s+/', ' ', trim($s));
 
-        // Simpan progress
+        $kode_siswa = $normalize($request->input('kode'));
+        $solusi     = $normalize($lab->solusi_fix ?? '');
+
+        $is_correct = $solusi !== '' && Str::contains($kode_siswa, $solusi);
+        $poin       = $is_correct ? $lab->poin_max : 0;
+
+        // Simpan / update progress siswa
         $user = $request->user();
-        if ($user && $user->siswa) {
-            $user->siswa->progressBelajar()->updateOrCreate(
+        if ($user) {
+            $user->progressBelajar()->updateOrCreate(
                 ['materi_id' => $materi_id],
                 [
-                    'status_lab' => $is_correct ? 'selesai' : 'proses',
-                    'nilai_lab' => $poin,
-                    'terakhir_dipelajari' => now()
+                    'status_lab'          => $is_correct ? 'selesai' : 'proses',
+                    'nilai_lab'           => $poin,
+                    'terakhir_dipelajari' => now(),
                 ]
             );
         }
 
         return response()->json([
-            'status' => 'success',
+            'success' => true,
+            'message' => $is_correct
+                ? 'Selamat! Jawabanmu benar.'
+                : 'Belum tepat. Coba periksa kembali kodenya.',
             'data' => [
                 'is_correct' => $is_correct,
                 'poin_dapat' => $poin,
-                'feedback' => $is_correct ? 'Luar biasa! Bug berhasil diperbaiki.' : 'Hmm, sepertinya kodenya masih ada bug. Coba lagi!'
-            ]
+                'poin_max'   => $lab->poin_max,
+                'feedback'   => $is_correct
+                    ? 'Luar biasa! Bug berhasil diperbaiki. 🎉'
+                    : 'Hmm, sepertinya kodenya masih ada bug. Coba lagi!',
+            ],
         ]);
     }
 }
