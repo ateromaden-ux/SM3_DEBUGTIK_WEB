@@ -5,10 +5,14 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\ApiToken;
 use App\Models\Guru;
+use App\Models\Student;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 
 class AuthApiController extends Controller
@@ -145,6 +149,14 @@ class AuthApiController extends Controller
             ]);
         }
 
+        if ($tokenable instanceof Student) {
+            return response()->json([
+                'success' => true,
+                'role' => 'siswa',
+                'data' => $this->formatStudent($tokenable),
+            ]);
+        }
+
         return response()->json(['success' => false, 'message' => 'User tidak ditemukan.'], 404);
     }
 
@@ -238,64 +250,229 @@ class AuthApiController extends Controller
 
     /**
      * POST /api/auth/forgot-password
-     * Kirim kode OTP ke email siswa.
+     * Kirim kode OTP random ke email user/siswa.
      */
     public function forgotPassword(Request $request)
     {
-        $request->validate(['email' => 'required|email|exists:users,email']);
+        $request->validate([
+            'email' => 'required|email',
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+        ]);
 
-        $otp = rand(100000, 999999);
-        
+        $email = trim(strtolower($request->email));
+
+        // Cari akun di tabel students atau users
+        $account = Student::where('email', $email)->first()
+            ?? User::where('email', $email)->first();
+
+        if (! $account) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Email tidak terdaftar dalam sistem.',
+            ], 404);
+        }
+
+        // Generate OTP random 6-digit
+        $otp = (string) random_int(100000, 999999);
+
         DB::table('password_reset_tokens')->updateOrInsert(
-            ['email' => $request->email],
+            ['email' => $email],
             [
-                'token' => Hash::make((string)$otp), 
-                'created_at' => now()
+                'token' => Hash::make($otp),
+                'created_at' => now(),
             ]
         );
 
-        // Simulasi pengiriman email via log
-        \Log::info("OTP Reset Password untuk {$request->email}: {$otp}");
+        // Kirim email OTP
+        $this->sendOtpEmail($email, $account->name, $otp);
+
+        Log::info("OTP Reset Password untuk {$email}: {$otp}");
 
         return response()->json([
             'success' => true,
-            'message' => 'Kode verifikasi telah dikirim ke email Anda.'
+            'message' => 'Kode OTP verifikasi telah dikirim ke email Anda. Silakan periksa kotak masuk atau spam.',
+            'data' => [
+                'email' => $email,
+            ],
         ]);
     }
 
     /**
      * POST /api/auth/verify-otp
-     * Verifikasi kode OTP.
+     * Verifikasi kode OTP sebelum ubah password.
      */
     public function verifyOtp(Request $request)
     {
-        $request->validate(['email' => 'required|email', 'otp' => 'required|string']);
+        $request->validate([
+            'email' => 'required|email',
+            'otp' => 'required|string',
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'otp.required' => 'Kode OTP wajib diisi.',
+        ]);
 
-        $record = DB::table('password_reset_tokens')->where('email', $request->email)->first();
+        $email = trim(strtolower($request->email));
+        $record = DB::table('password_reset_tokens')->where('email', $email)->first();
 
-        if (!$record || !Hash::check($request->otp, $record->token)) {
-            return response()->json(['success' => false, 'message' => 'Kode verifikasi salah atau kadaluarsa.'], 422);
+        if (! $record) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Permintaan OTP tidak ditemukan. Silakan minta kode baru.',
+            ], 422);
         }
 
-        return response()->json(['success' => true, 'message' => 'Kode verifikasi valid.']);
+        // Batas kadaluarsa 15 menit
+        if (Carbon::parse($record->created_at)->addMinutes(15)->isPast()) {
+            DB::table('password_reset_tokens')->where('email', $email)->delete();
+            return response()->json([
+                'success' => false,
+                'message' => 'Kode OTP telah kadaluarsa. Silakan minta kode baru.',
+            ], 422);
+        }
+
+        if (! Hash::check($request->otp, $record->token)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kode OTP tidak cocok. Periksa kembali email Anda.',
+            ], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kode verifikasi valid. Silakan masukkan kata sandi baru.',
+        ]);
     }
 
     /**
      * POST /api/auth/reset-password
-     * Reset password menggunakan email dan password baru.
+     * Reset password menggunakan email, kode OTP, dan password baru.
      */
     public function resetPassword(Request $request)
     {
         $request->validate([
-            'email' => 'required|email|exists:users,email',
-            'password' => 'required|string|min:8|confirmed'
+            'email' => 'required|email',
+            'otp' => 'required|string',
+            'password' => 'required|string|min:8|confirmed',
+        ], [
+            'email.required' => 'Email wajib diisi.',
+            'otp.required' => 'Kode OTP wajib diisi.',
+            'password.required' => 'Kata sandi baru wajib diisi.',
+            'password.min' => 'Kata sandi minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
         ]);
 
-        User::where('email', $request->email)->update(['password' => $request->password]);
-        
-        DB::table('password_reset_tokens')->where('email', $request->email)->delete();
+        $email = trim(strtolower($request->email));
+        $record = DB::table('password_reset_tokens')->where('email', $email)->first();
 
-        return response()->json(['success' => true, 'message' => 'Password berhasil diperbarui.']);
+        if (! $record || ! Hash::check($request->otp, $record->token)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Sesi reset kata sandi tidak valid atau sudah kadaluarsa.',
+            ], 422);
+        }
+
+        if (Carbon::parse($record->created_at)->addMinutes(15)->isPast()) {
+            DB::table('password_reset_tokens')->where('email', $email)->delete();
+            return response()->json([
+                'success' => false,
+                'message' => 'Sesi reset kata sandi telah kadaluarsa. Silakan ulangi proses.',
+            ], 422);
+        }
+
+        $updated = false;
+
+        $student = Student::where('email', $email)->first();
+        if ($student) {
+            $student->password = Hash::make($request->password);
+            $student->save();
+            $updated = true;
+        }
+
+        $user = User::where('email', $email)->first();
+        if ($user) {
+            $user->password = Hash::make($request->password);
+            $user->save();
+            $updated = true;
+        }
+
+        if (! $updated) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun tidak ditemukan.',
+            ], 404);
+        }
+
+        // Hapus token reset setelah berhasil digunakan
+        DB::table('password_reset_tokens')->where('email', $email)->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kata sandi Anda berhasil diperbarui. Silakan masuk kembali.',
+        ]);
+    }
+
+    /**
+     * Kirim email HTML berisi kode OTP verifikasi.
+     */
+    private function sendOtpEmail(string $email, string $name, string $otp): void
+    {
+        $htmlContent = '
+        <!DOCTYPE html>
+        <html lang="id">
+        <head>
+            <meta charset="UTF-8">
+            <title>Kode OTP Reset Kata Sandi - DebugTIK</title>
+            <style>
+                body { font-family: "Segoe UI", Arial, sans-serif; background-color: #f1f5f9; margin: 0; padding: 24px; color: #1e293b; }
+                .container { max-width: 520px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.06); border: 1px solid #e2e8f0; }
+                .header { background: #0284c7; padding: 28px 24px; text-align: center; color: #ffffff; }
+                .header h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: 0.5px; }
+                .content { padding: 32px 28px; }
+                .greeting { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
+                .desc { font-size: 14px; line-height: 1.6; color: #475569; margin-bottom: 24px; }
+                .otp-box { background: #f0f9ff; border: 2px dashed #0284c7; border-radius: 12px; padding: 18px; text-align: center; margin-bottom: 24px; }
+                .otp-code { font-size: 34px; font-weight: 800; letter-spacing: 8px; color: #0284c7; font-family: monospace; }
+                .alert-box { background: #fffbeb; border-left: 4px solid #f59e0b; padding: 12px 16px; border-radius: 6px; font-size: 13px; color: #92400e; margin-bottom: 24px; }
+                .footer { background: #f8fafc; padding: 16px; text-align: center; font-size: 12px; color: #94a3b8; border-top: 1px solid #e2e8f0; }
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="header">
+                    <h1>DebugTIK School</h1>
+                </div>
+                <div class="content">
+                    <div class="greeting">Halo, '.htmlspecialchars($name).'</div>
+                    <div class="desc">
+                        Kami menerima permintaan untuk mereset kata sandi akun Anda di aplikasi DebugTIK. Gunakan kode verifikasi (OTP) berikut untuk melanjutkan:
+                    </div>
+                    <div class="otp-box">
+                        <div class="otp-code">'.$otp.'</div>
+                    </div>
+                    <div class="alert-box">
+                        <strong>Perhatian:</strong> Kode ini hanya berlaku selama <strong>15 menit</strong>. Jangan pernah membagikan kode ini kepada siapa pun, termasuk pihak sekolah atau guru.
+                    </div>
+                    <div class="desc" style="font-size: 12.5px; color: #64748b;">
+                        Jika Anda tidak merasa melakukan permintaan ini, abaikan email ini. Kata sandi Anda akan tetap aman.
+                    </div>
+                </div>
+                <div class="footer">
+                    &copy; '.date('Y').' DebugTIK Learning Platform. All rights reserved.
+                </div>
+            </div>
+        </body>
+        </html>';
+
+        try {
+            Mail::html($htmlContent, function ($message) use ($email, $name) {
+                $message->to($email, $name)
+                    ->subject('Kode OTP Reset Kata Sandi - DebugTIK');
+            });
+        } catch (\Throwable $e) {
+            Log::error("Gagal mengirim email OTP ke {$email}: " . $e->getMessage());
+        }
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
@@ -327,6 +504,23 @@ class AuthApiController extends Controller
             'sekolah' => $guru->sekolah,
             'active' => $guru->active,
             'last_login' => $guru->last_login?->toIso8601String(),
+        ];
+    }
+
+    private function formatStudent(Student $student): array
+    {
+        return [
+            'id'          => $student->id,
+            'name'        => $student->name,
+            'email'       => $student->email,
+            'kelas'       => $student->kelas,
+            'no_hp'       => $student->no_hp,
+            'foto_profil' => $student->foto_profil
+                ? Storage::disk('public')->url($student->foto_profil)
+                : null,
+            'active'      => $student->active,
+            'last_login'  => $student->last_login?->toIso8601String(),
+            'created_at'  => $student->created_at?->toIso8601String(),
         ];
     }
 }

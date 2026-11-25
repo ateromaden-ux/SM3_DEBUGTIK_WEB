@@ -79,4 +79,16 @@ class Student extends Model
 
         return $plaintext;
     }
+
+    // ─── Relasi Nilai & Progress ──────────────────────────────────────────────
+
+    public function progressBelajar()
+    {
+        return $this->hasMany(ProgressBelajar::class, 'user_id')->where('user_type', self::class);
+    }
+
+    public function riwayatNilai()
+    {
+        return $this->hasMany(RiwayatNilai::class, 'user_id')->where('user_type', self::class);
+    }
 }

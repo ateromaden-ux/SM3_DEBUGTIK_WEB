@@ -10,6 +10,7 @@ class KuisSettings extends Model
 
     protected $fillable = [
         'guru_id',
+        'materi_id',
         'nama_kuis',
         'deskripsi',
         'id_kuis',

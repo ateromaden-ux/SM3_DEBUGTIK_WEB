@@ -10,6 +10,7 @@ class ProgressBelajar extends Model
 
     protected $fillable = [
         'user_id',
+        'user_type',
         'materi_id',
         'status',
         'progress_persen',
@@ -18,6 +19,7 @@ class ProgressBelajar extends Model
         'skor',
         'nilai_kuis',
         'nilai_lab',
+        'status_lab',
         'nilai_akhir',
         'mulai_belajar',
         'selesai_belajar',
@@ -31,7 +33,7 @@ class ProgressBelajar extends Model
 
     public function user()
     {
-        return $this->belongsTo(User::class);
+        return $this->morphTo(__FUNCTION__, 'user_type', 'user_id');
     }
 
     public function materi()

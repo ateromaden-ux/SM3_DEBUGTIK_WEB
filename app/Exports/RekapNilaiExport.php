@@ -9,15 +9,22 @@ class RekapNilaiExport
 {
     public function export()
     {
-        // Query data lengkap dengan joins
+        // Query data lengkap dengan joins (mendukung Student dan User)
         $data = DB::table('progress_belajar as pb')
-            ->leftJoin('users as u', 'pb.user_id', '=', 'u.id')
+            ->leftJoin('users as u', function ($join) {
+                $join->on('pb.user_id', '=', 'u.id')
+                    ->where('pb.user_type', '=', 'App\\Models\\User');
+            })
+            ->leftJoin('students as s', function ($join) {
+                $join->on('pb.user_id', '=', 's.id')
+                    ->where('pb.user_type', '=', 'App\\Models\\Student');
+            })
             ->leftJoin('materi_belajar as mb', 'pb.materi_id', '=', 'mb.id')
-            ->leftJoin('kuis_settings as ks', 'pb.kuis_settings_id', '=', 'ks.id')
+            ->leftJoin('kuis_settings as ks', 'mb.id', '=', 'ks.materi_id')
             ->select(
-                'u.name as nama_siswa',
-                'u.email',
-                'mb.judul_materi',
+                DB::raw('COALESCE(s.name, u.name) as nama_siswa'),
+                DB::raw('COALESCE(s.email, u.email) as email'),
+                DB::raw('COALESCE(mb.judul, "") as judul_materi'),
                 'mb.id_materi',
                 'ks.nama_kuis',
                 'pb.nilai_kuis',
@@ -29,8 +36,14 @@ class RekapNilaiExport
                 'pb.selesai_belajar',
                 'pb.created_at'
             )
-            ->where('u.role', 'student')
-            ->orderBy('u.name')
+            ->where(function ($q) {
+                $q->whereNotNull('s.id')
+                    ->orWhere('u.role', 'student')
+                    ->orWhere('u.role', 'siswa')
+                    ->orWhereNull('u.role');
+            })
+            ->whereNotNull('pb.nilai_kuis')
+            ->orderBy(DB::raw('COALESCE(s.name, u.name)'))
             ->orderBy('mb.id_materi')
             ->get();
 

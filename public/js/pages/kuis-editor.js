@@ -300,6 +300,7 @@ function handleSimpan(e) {
         body: JSON.stringify(body),
     })
         .then(async r => {
+            if (checkSession(r)) return;
             const data = await r.json();
             if (!r.ok) {
                 // Handle 422 validation errors & other HTTP errors
@@ -418,8 +419,9 @@ function deleteSoal(id) {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
     })
-        .then(r => r.json())
-        .then(data => {
+        .then(async r => {
+            if (checkSession(r)) return;
+            const data = await r.json();
             if (data.success) {
                 showToast('Soal dihapus');
                 delete soalData[id];
@@ -483,8 +485,9 @@ function saveSettings(e) {
         headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
         body: JSON.stringify(body),
     })
-        .then(r => r.json())
-        .then(data => {
+        .then(async r => {
+            if (checkSession(r)) return;
+            const data = await r.json();
             if (data.success) {
                 showToast('Pengaturan kuis disimpan');
                 const s = data.data;
@@ -548,8 +551,9 @@ function publishKuis() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
     })
-        .then(r => r.json())
-        .then(data => {
+        .then(async r => {
+            if (checkSession(r)) return;
+            const data = await r.json();
             if (data.success) {
                 showToast(data.message, 'success');
                 _updatePublishUI('published', data.published_at);
@@ -576,8 +580,9 @@ function unpublishKuis() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
     })
-        .then(r => r.json())
-        .then(data => {
+        .then(async r => {
+            if (checkSession(r)) return;
+            const data = await r.json();
             if (data.success) {
                 showToast(data.message, 'success');
                 _updatePublishUI('draft', null);

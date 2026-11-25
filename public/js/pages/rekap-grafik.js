@@ -1,24 +1,25 @@
 /**
  * rekap-grafik.js — DebugTIK Portal Guru
- * Visualisasi grafik perkembangan nilai kuis siswa per percobaan.
+ * Visualisasi grafik perkembangan nilai kuis siswa per minggu & info jumlah kuis mingguan.
  */
 
 let chartInstance = null;
 let currentGrafikData = null;
 
-async function loadGrafikData(materiId = '') {
+async function loadGrafikData(kuisId = '') {
     const emptyState = document.getElementById('chartEmptyState');
     const canvas = document.getElementById('nilaiChart');
 
-    if (!materiId) {
-        const materiSelect = document.getElementById('materiSelect');
-        if (materiSelect && materiSelect.value) {
-            materiId = materiSelect.value;
+    if (!kuisId) {
+        const kuisSelect = document.getElementById('kuisSelect') || document.getElementById('materiSelect');
+        if (kuisSelect && kuisSelect.value) {
+            kuisId = kuisSelect.value;
         }
     }
 
     try {
-        const res = await fetch(`/api/rekap/grafik?materi_id=${encodeURIComponent(materiId || '')}`, {
+        const queryParam = kuisId ? `?kuis_id=${encodeURIComponent(kuisId)}` : '?kuis_id=all';
+        const res = await fetch(`/api/rekap/grafik${queryParam}`, {
             headers: {
                 'Accept': 'application/json',
                 'X-Requested-With': 'XMLHttpRequest'
@@ -93,7 +94,8 @@ function renderGrafikChart() {
     if (emptyState) emptyState.classList.add('hidden');
 
     const ctx = canvas.getContext('2d');
-    const labels = currentGrafikData.labels.map(l => `Percobaan ${l}`);
+    // Labels langsung dari backend (berisi "Minggu 1 (X Kuis)", dst.)
+    const labels = currentGrafikData.labels;
     const kkmVal = currentGrafikData.kkm || 70;
     const kkmLine = labels.map(() => kkmVal);
 
@@ -107,8 +109,8 @@ function renderGrafikChart() {
             tension: 0.25,
             fill: true,
             pointBackgroundColor: '#0284c7',
-            pointRadius: 4,
-            pointHoverRadius: 6,
+            pointRadius: 5,
+            pointHoverRadius: 7,
         },
         {
             label: `Batas KKM (${kkmVal})`,
@@ -138,8 +140,8 @@ function renderGrafikChart() {
                 tension: 0.2,
                 fill: false,
                 pointBackgroundColor: '#10b981',
-                pointRadius: 5,
-                pointHoverRadius: 7,
+                pointRadius: 6,
+                pointHoverRadius: 8,
             });
         }
     }
@@ -157,6 +159,10 @@ function renderGrafikChart() {
         options: {
             responsive: true,
             maintainAspectRatio: false,
+            interaction: {
+                mode: 'index',
+                intersect: false,
+            },
             plugins: {
                 legend: {
                     position: 'top',
@@ -167,9 +173,15 @@ function renderGrafikChart() {
                     }
                 },
                 tooltip: {
-                    padding: 10,
+                    padding: 12,
                     cornerRadius: 8,
                     callbacks: {
+                        title: function (items) {
+                            if (!items.length) return '';
+                            const idx = items[0].dataIndex;
+                            const jumlah = currentGrafikData.jumlah_kuis ? currentGrafikData.jumlah_kuis[idx] : 0;
+                            return `${items[0].label} (${jumlah} Kuis Aktif)`;
+                        },
                         label: function (context) {
                             return ` ${context.dataset.label}: ${context.parsed.y}`;
                         }
@@ -191,8 +203,8 @@ function renderGrafikChart() {
                 },
                 x: {
                     ticks: {
-                        color: '#64748b',
-                        font: { size: 11 }
+                        color: '#475569',
+                        font: { size: 11, weight: '500' }
                     },
                     grid: {
                         display: false
@@ -205,12 +217,12 @@ function renderGrafikChart() {
 
 // Inisialisasi event listener
 document.addEventListener('DOMContentLoaded', () => {
-    const materiSelect = document.getElementById('materiSelect');
+    const kuisSelect = document.getElementById('kuisSelect') || document.getElementById('materiSelect');
     const siswaSelect = document.getElementById('siswaSelect');
     const viewRekap = document.getElementById('view-rekap');
 
-    if (materiSelect) {
-        materiSelect.addEventListener('change', function () {
+    if (kuisSelect) {
+        kuisSelect.addEventListener('change', function () {
             loadGrafikData(this.value);
         });
     }
@@ -226,7 +238,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const observer = new MutationObserver(() => {
             if (!viewRekap.classList.contains('hidden')) {
                 if (!chartInstance) {
-                    loadGrafikData(materiSelect ? materiSelect.value : '');
+                    loadGrafikData(kuisSelect ? kuisSelect.value : 'all');
                 } else {
                     chartInstance.resize();
                 }
@@ -236,7 +248,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Jika saat load tab rekap langsung terbuka
         if (!viewRekap.classList.contains('hidden')) {
-            loadGrafikData(materiSelect ? materiSelect.value : '');
+            loadGrafikData(kuisSelect ? kuisSelect.value : 'all');
         }
     } else {
         loadGrafikData();

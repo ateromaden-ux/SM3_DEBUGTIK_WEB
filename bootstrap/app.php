@@ -19,6 +19,15 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
             'superadmin' => \App\Http\Middleware\CheckSuperAdmin::class,
         ]);
+
+        // Jika request expects JSON atau berada di /api/*, jangan redirect
+        // ke halaman login — lempar AuthenticationException agar jadi JSON 401.
+        $middleware->redirectGuestsTo(function (Request $request) {
+            if ($request->expectsJson() || $request->is('api/*')) {
+                return null; // null = jangan redirect, lempar exception → 401 JSON
+            }
+            return route('login');
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

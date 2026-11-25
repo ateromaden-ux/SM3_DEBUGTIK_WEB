@@ -5,9 +5,9 @@
 <div id="view-rekap" class="view-section hidden">
 
     <div class="mb-space-lg">
-        <h1 class="font-headline-lg text-headline-lg font-bold text-on-surface">Rekap Nilai</h1>
+        <h1 class="font-headline-lg text-headline-lg font-bold text-on-surface">Rekap Nilai Kuis</h1>
         <p class="font-body-sm text-body-sm text-on-surface-variant mt-space-2xs">
-            Progres dan nilai siswa per materi.
+            Daftar siswa yang telah menyelesaikan kuis beserta nilai dan status kelulusan.
         </p>
     </div>
 
@@ -17,9 +17,8 @@
                 <thead>
                     <tr class="text-on-surface-variant font-body-sm text-body-sm font-medium border-b border-outline-variant/20">
                         <th class="py-space-md px-space-lg">Siswa</th>
-                        <th class="py-space-md px-space-md">Materi</th>
-                        <th class="py-space-md px-space-md">Progres</th>
-                        <th class="py-space-md px-space-md text-right">Kuis</th>
+                        <th class="py-space-md px-space-md">Kuis</th>
+                        <th class="py-space-md px-space-md text-right">Nilai Kuis</th>
                         <th class="py-space-md px-space-lg">Status</th>
                     </tr>
                 </thead>
@@ -35,18 +34,12 @@
                             </div>
                         </td>
                         <td class="py-space-md px-space-md font-body-sm text-body-sm text-on-surface-variant">
-                            {{ $progress->materi->judul ?? '-' }}
+                            {{ $progress->materi->kuisSettings->nama_kuis ?? $progress->materi->judul ?? 'Kuis Mandiri' }}
                         </td>
-                        <td class="py-space-md px-space-md">
-                            <div class="flex items-center gap-space-xs">
-                                <div class="w-24 bg-surface-container-high h-2 rounded-full overflow-hidden">
-                                    <div class="bg-primary h-full rounded-full" style="width: {{ min(100, max(0, $progress->persentase_selesai)) }}%"></div>
-                                </div>
-                                <span class="font-code-inline text-code-inline text-on-surface-variant">{{ $progress->persentase_selesai }}%</span>
-                            </div>
-                        </td>
-                        <td class="py-space-md px-space-md text-right font-code-inline text-code-inline">
-                            {{ $progress->nilai_kuis ?? '-' }}
+                        <td class="py-space-md px-space-md text-right font-code-inline text-code-inline font-bold">
+                            <span class="{{ ($progress->status_selesai) ? 'text-tertiary' : 'text-error' }}">
+                                {{ $progress->nilai_kuis }}
+                            </span>
                         </td>
                         <td class="py-space-md px-space-lg">
                             @if($progress->status_selesai)
@@ -66,8 +59,8 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="5" class="py-space-xl px-space-lg text-center font-body-sm text-body-sm text-outline">
-                            Belum ada data nilai siswa.
+                        <td colspan="4" class="py-space-xl px-space-lg text-center font-body-sm text-body-sm text-outline">
+                            Belum ada siswa yang menyelesaikan kuis.
                         </td>
                     </tr>
                     @endforelse
@@ -81,16 +74,17 @@
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md mb-space-lg">
             <div>
                 <h2 class="font-headline-md text-headline-md font-bold text-on-surface">Grafik Perkembangan Nilai</h2>
-                <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Tren evaluasi dan progres pengerjaan kuis siswa per percobaan.</p>
+                <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Tren evaluasi dan perkembangan nilai kuis siswa setiap minggu.</p>
             </div>
             <div class="flex flex-wrap items-center gap-space-sm">
                 <div class="flex items-center gap-2">
-                    <label for="materiSelect" class="font-body-sm text-body-sm font-medium text-on-surface-variant">Materi:</label>
-                    <select id="materiSelect" class="bg-surface px-space-sm py-1.5 rounded-lg border border-outline-variant text-body-sm font-medium focus:ring-2 focus:ring-primary outline-none">
-                        @forelse($materiList ?? [] as $m)
-                            <option value="{{ $m->id }}">{{ $m->judul }}</option>
+                    <label for="kuisSelect" class="font-body-sm text-body-sm font-medium text-on-surface-variant">Kuis:</label>
+                    <select id="kuisSelect" class="bg-surface px-space-sm py-1.5 rounded-lg border border-outline-variant text-body-sm font-medium focus:ring-2 focus:ring-primary outline-none">
+                        <option value="all">Semua Kuis</option>
+                        @forelse($kuisList ?? [] as $k)
+                            <option value="{{ $k->id }}">{{ $k->nama_kuis }}</option>
                         @empty
-                            <option value="">Belum ada materi</option>
+                            <option value="">Belum ada kuis</option>
                         @endforelse
                     </select>
                 </div>
@@ -108,11 +102,11 @@
             <div id="chartEmptyState" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-surface-container-lowest/90 text-outline font-body-sm rounded-lg">
                 <span class="material-symbols-outlined text-4xl mb-2 text-outline/40">query_stats</span>
                 <p class="font-medium text-on-surface-variant">Belum ada data evaluasi kuis</p>
-                <p class="text-xs text-outline mt-1">Siswa belum melakukan percobaan pengerjaan kuis pada materi ini.</p>
+                <p class="text-xs text-outline mt-1">Siswa belum melakukan pengerjaan kuis pada periode ini.</p>
             </div>
         </div>
     </div>
 
 </div>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="{{ asset('js/pages/rekap-grafik.js') }}"></script>
+<script src="{{ asset('js/pages/rekap-grafik.js') }}?v={{ time() }}"></script>

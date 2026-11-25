@@ -6,6 +6,7 @@ use App\Models\Guru;
 use App\Models\KuisSettings;
 use App\Models\MateriBelajar;
 use App\Models\ProgressBelajar;
+use App\Models\Student;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,7 @@ class DashboardController extends Controller
         $totalPenugasan = KuisSettings::where('status', 'published')
             ->whereHas('materi', fn ($q) => $q->where('guru_id', $guru->id))
             ->count();
-        $totalSiswa = User::count();
+        $totalSiswa = Student::count() + User::count();
 
         // Nilai stats
         $rataRataNilaiKuis = ProgressBelajar::whereNotNull('nilai_kuis')->avg('nilai_kuis') ?? 0;
@@ -51,10 +52,22 @@ class DashboardController extends Controller
             'total_siswa' => User::count(),
         ];
 
-        // Student progress (for progress table)
-        $progressSiswa = ProgressBelajar::with(['user', 'materi'])
+        // Materi IDs milik guru ini (termasuk materi yang terikat kuis guru ini)
+        $guruMateriIds = $materiList->pluck('id')
+            ->merge($kuisList->pluck('materi_id'))
+            ->filter()
+            ->unique();
+
+        // Rekap Nilai Siswa: HANYA siswa yang telah selesai melakukan kuis
+        $progressSiswaQuery = ProgressBelajar::with(['user', 'materi.kuisSettings'])
+            ->whereNotNull('nilai_kuis');
+
+        if ($guruMateriIds->isNotEmpty()) {
+            $progressSiswaQuery->whereIn('materi_id', $guruMateriIds);
+        }
+
+        $progressSiswa = $progressSiswaQuery
             ->orderBy('updated_at', 'desc')
-            ->take(50)
             ->get();
 
         return view('dashboard-guru', compact(

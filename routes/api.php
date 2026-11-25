@@ -37,6 +37,9 @@ Route::prefix('auth')->middleware('throttle:60,1')->group(function () {
 Route::prefix('student')->middleware('throttle:60,1')->group(function () {
     Route::post('/auth/register', [StudentAuthController::class, 'register'])->name('api.student.auth.register');
     Route::post('/auth/login', [StudentAuthController::class, 'login'])->name('api.student.auth.login');
+    Route::post('/auth/forgot-password', [AuthApiController::class, 'forgotPassword'])->name('api.student.auth.forgot-password');
+    Route::post('/auth/verify-otp', [AuthApiController::class, 'verifyOtp'])->name('api.student.auth.verify-otp');
+    Route::post('/auth/reset-password', [AuthApiController::class, 'resetPassword'])->name('api.student.auth.reset-password');
 });
 
 Route::prefix('student')->middleware('api.auth')->group(function () {
@@ -44,6 +47,9 @@ Route::prefix('student')->middleware('api.auth')->group(function () {
     Route::post('/auth/logout', [StudentAuthController::class, 'logout'])->name('api.student.auth.logout');
     Route::put('/auth/profile', [StudentAuthController::class, 'updateProfile'])->name('api.student.auth.profile');
     Route::post('/auth/profile/photo', [StudentAuthController::class, 'uploadPhoto'])->name('api.student.auth.photo');
+    Route::put('/auth/password', [StudentAuthController::class, 'changePassword'])->name('api.student.auth.password');
+    Route::get('/auth/progres-belajar', [StudentAuthController::class, 'progresBelajar'])->name('api.student.auth.progres-belajar');
+    Route::get('/auth/leaderboard', [StudentAuthController::class, 'leaderboard'])->name('api.student.auth.leaderboard');
 });
 
 // ── PROTECTED: butuh token (semua role) ───────────────────────────────────
@@ -83,11 +89,13 @@ Route::middleware('api.auth')->group(function () {
         ->name('api.materi.pdf.progres');
 
     // ── Kuis per materi (hanya yang published) untuk siswa ────────────────
-    Route::get('/kuis/{materi}', [KuisApiController::class, 'show'])
-        ->whereNumber('materi')
+    Route::get('/kuis/daftar', [KuisApiController::class, 'daftar'])
+        ->name('api.kuis.daftar');
+    Route::get('/kuis/rekap', [KuisApiController::class, 'rekap'])
+        ->name('api.kuis.rekap');
+    Route::get('/kuis/{identifier}', [KuisApiController::class, 'show'])
         ->name('api.kuis.show');
-    Route::post('/kuis/{materi}/submit', [KuisApiController::class, 'submit'])
-        ->whereNumber('materi')
+    Route::post('/kuis/{identifier}/submit', [KuisApiController::class, 'submit'])
         ->name('api.kuis.submit');
 
     // Lab Praktik

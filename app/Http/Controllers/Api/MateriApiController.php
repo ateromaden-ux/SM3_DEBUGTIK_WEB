@@ -16,9 +16,16 @@ class MateriApiController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
+        $userType = $user ? get_class($user) : null;
         $materi = MateriBelajar::where('published', true)
             ->with(['kuisSettings', 'kuis', 'attachments', 'lab'])
-            ->with(['progressBelajar' => fn($q) => $q->where('user_id', $user?->id)])
+            ->with(['progressBelajar' => function ($q) use ($user, $userType) {
+                if ($user) {
+                    $q->where('user_id', $user->id)->where('user_type', $userType);
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            }])
             ->orderBy('created_at', 'desc')
             ->get()
             ->map(fn ($m) => $this->formatMateri($m, false, $user));
@@ -41,7 +48,17 @@ class MateriApiController extends Controller
         }
 
         $user = $request->user();
-        $materi->load(['kuisSettings', 'kuis', 'attachments', 'guru', 'lab', 'progressBelajar' => fn($q) => $q->where('user_id', $user?->id)]);
+        $userType = $user ? get_class($user) : null;
+        $materi->load([
+            'kuisSettings', 'kuis', 'attachments', 'guru', 'lab',
+            'progressBelajar' => function ($q) use ($user, $userType) {
+                if ($user) {
+                    $q->where('user_id', $user->id)->where('user_type', $userType);
+                } else {
+                    $q->whereRaw('1 = 0');
+                }
+            }
+        ]);
 
         return response()->json([
             'success' => true,

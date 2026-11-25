@@ -73,8 +73,13 @@ class LabApiController extends Controller
         // Simpan / update progress siswa
         $user = $request->user();
         if ($user) {
-            $user->progressBelajar()->updateOrCreate(
-                ['materi_id' => $materi_id],
+            $userType = get_class($user);
+            ProgressBelajar::updateOrCreate(
+                [
+                    'user_id'   => $user->id,
+                    'user_type' => $userType,
+                    'materi_id' => $materi_id,
+                ],
                 [
                     'status_lab'          => $is_correct ? 'selesai' : 'proses',
                     'nilai_lab'           => $poin,

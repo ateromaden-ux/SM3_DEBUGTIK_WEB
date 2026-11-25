@@ -5,106 +5,159 @@ namespace App\Services;
 use App\Models\KuisSettings;
 use App\Models\MateriBelajar;
 use App\Models\RiwayatNilai;
+use App\Models\Student;
 use App\Models\User;
 
 class RekapGrafikService
 {
-    public function getGrafikData($guruId, $materiId = null)
+    /**
+     * Mengambil data perkembangan nilai kuis per minggu (Minggu 1 - Minggu 4).
+     * Sumbu X menampilkan minggu serta jumlah kuis yang ada pada minggu tersebut.
+     *
+     * @param int|string $guruId
+     * @param int|string|null $kuisId 'all' atau ID kuis tertentu
+     * @return array
+     */
+    public function getGrafikData($guruId, $kuisId = null)
     {
-        $materiQuery = MateriBelajar::query();
-        if ($guruId) {
-            $materiQuery->where('guru_id', $guruId);
+        // 1. Tentukan Kuis yang dipilih
+        $isSpecificKuis = $kuisId && $kuisId !== 'all';
+        $selectedKuis = null;
+        $materiIds = collect();
+        $kkm = 70;
+        $kuisJudul = 'Semua Kuis';
+
+        if ($isSpecificKuis) {
+            $selectedKuis = KuisSettings::where('guru_id', $guruId)->where('id', $kuisId)->first()
+                ?? KuisSettings::where('guru_id', $guruId)->where('materi_id', $kuisId)->first()
+                ?? KuisSettings::find($kuisId);
+
+            if ($selectedKuis) {
+                $kuisJudul = $selectedKuis->nama_kuis;
+                $kkm = (int) ($selectedKuis->kkm ?? 70);
+                $mId = $selectedKuis->materi_id ?? MateriBelajar::where('guru_id', $guruId)->first()?->id ?? 5;
+                $materiIds = collect([(int) $mId]);
+            }
+        } else {
+            $allKuis = KuisSettings::where('guru_id', $guruId)->get();
+            if ($allKuis->isNotEmpty()) {
+                $kkm = (int) round($allKuis->avg('kkm') ?? 70);
+                $materiIds = $allKuis->map(function ($k) use ($guruId) {
+                    return (int) ($k->materi_id ?? MateriBelajar::where('guru_id', $guruId)->first()?->id ?? 5);
+                })->unique()->filter();
+            } else {
+                $materiIds = MateriBelajar::where('guru_id', $guruId)->pluck('id');
+            }
         }
-        $materi = $materiId ? ($materiQuery->find($materiId) ?? MateriBelajar::find($materiId)) : ($materiQuery->first() ?? MateriBelajar::first());
 
-        // Baseline 4 percobaan default jika belum ada riwayat pengerjaan kuis
-        $defaultLabels = collect([1, 2, 3, 4]);
-        $kkm = (int) ($materi ? (KuisSettings::where('materi_id', $materi->id)->value('kkm') ?? 70) : 70);
+        // 2. Definisi 4 rentang minggu dalam bulan berjalan
+        $now = now();
+        $startOfMonth = $now->copy()->startOfMonth();
+        $endOfMonth = $now->copy()->endOfMonth();
 
-        // Ambil daftar siswa untuk dropdown
-        $allStudents = User::where(function ($q) {
+        $weeks = [
+            1 => [
+                'nama' => 'Minggu 1',
+                'start' => $startOfMonth->copy()->startOfDay(),
+                'end' => $startOfMonth->copy()->addDays(6)->endOfDay(),
+            ],
+            2 => [
+                'nama' => 'Minggu 2',
+                'start' => $startOfMonth->copy()->addDays(7)->startOfDay(),
+                'end' => $startOfMonth->copy()->addDays(13)->endOfDay(),
+            ],
+            3 => [
+                'nama' => 'Minggu 3',
+                'start' => $startOfMonth->copy()->addDays(14)->startOfDay(),
+                'end' => $startOfMonth->copy()->addDays(20)->endOfDay(),
+            ],
+            4 => [
+                'nama' => 'Minggu 4',
+                'start' => $startOfMonth->copy()->addDays(21)->startOfDay(),
+                'end' => $endOfMonth->copy()->endOfDay(),
+            ],
+        ];
+
+        // 3. Ambil daftar siswa untuk dropdown
+        $students = Student::all(['id', 'name']);
+        $users = User::where(function ($q) {
             $q->where('role', 'siswa')
-                ->orWhere('role', 'student')
-                ->orWhere('id', 4);
+                ->orWhere('role', 'student');
         })->get(['id', 'name']);
+        $allStudents = $students->isNotEmpty() ? $students : $users;
 
-        $defaultSiswaList = $allStudents->map(fn ($u) => [
-            'user_id' => $u->id,
-            'nama' => $u->name,
-            'scores' => [0, 0, 0, 0],
-        ])->values();
+        // 4. Ambil semua RiwayatNilai kuis guru ini dalam bulan berjalan
+        $riwayatQuery = RiwayatNilai::where('jenis', 'kuis')
+            ->whereIn('materi_id', $materiIds)
+            ->whereBetween('created_at', [$startOfMonth->copy()->startOfDay(), $endOfMonth->copy()->endOfDay()])
+            ->with('user');
 
-        if (! $materi) {
-            return [
-                'materi_id' => null,
-                'materi_judul' => null,
-                'labels' => $defaultLabels,
-                'rata_rata_kelas' => [0, 0, 0, 0],
-                'kkm' => $kkm,
-                'kenaikan' => [],
-                'siswa_list' => $defaultSiswaList,
-            ];
+        $riwayatBulanIni = $riwayatQuery->get();
+
+        // 5. Hitung data per minggu (jumlah kuis & rata-rata nilai kelas)
+        $labels = [];
+        $rataRataKelas = [];
+        $jumlahKuisPerMinggu = [];
+
+        foreach ($weeks as $wNum => $w) {
+            // Hitung ada berapa kuis di minggu ini
+            if ($isSpecificKuis && $selectedKuis) {
+                $hasCreated = $selectedKuis->created_at >= $w['start'] && $selectedKuis->created_at <= $w['end'];
+                $hasAttempt = $riwayatBulanIni->whereBetween('created_at', [$w['start'], $w['end']])->isNotEmpty();
+                $countKuis = ($hasCreated || $hasAttempt) ? 1 : 0;
+            } else {
+                $kuisCreated = KuisSettings::where('guru_id', $guruId)
+                    ->whereBetween('created_at', [$w['start'], $w['end']])
+                    ->count();
+                $kuisAttempted = $riwayatBulanIni->whereBetween('created_at', [$w['start'], $w['end']])
+                    ->pluck('materi_id')
+                    ->unique()
+                    ->count();
+                $countKuis = max($kuisCreated, $kuisAttempted);
+            }
+
+            $jumlahKuisPerMinggu[] = $countKuis;
+            $labels[] = "Minggu {$wNum} ({$countKuis} Kuis)";
+
+            // Nilai rata-rata kelas di minggu ini (berdasarkan skor terbaik tiap siswa)
+            $attemptsInWeek = $riwayatBulanIni->whereBetween('created_at', [$w['start'], $w['end']]);
+            if ($attemptsInWeek->isNotEmpty()) {
+                $bestPerStudent = $attemptsInWeek->groupBy(fn ($item) => ($item->user_type ?? '') . '_' . $item->user_id)
+                    ->map(fn ($items) => $items->max('nilai'));
+                $rataRataKelas[] = round($bestPerStudent->avg(), 1);
+            } else {
+                $rataRataKelas[] = 0;
+            }
         }
 
-        $riwayat = RiwayatNilai::where('materi_id', $materi->id)
-            ->with('user:id,name')
-            ->orderBy('percobaan_ke')
-            ->get();
+        // 6. Susun nilai per siswa per minggu
+        $siswaList = $allStudents->map(function ($s) use ($weeks, $riwayatBulanIni) {
+            $studentAttempts = $riwayatBulanIni->filter(fn ($item) => (int) $item->user_id === (int) $s->id);
 
-        // Jika belum ada nilai sama sekali, ratakan semua ke 0
-        if ($riwayat->isEmpty()) {
-            return [
-                'materi_id' => $materi->id,
-                'materi_judul' => $materi->judul,
-                'labels' => $defaultLabels,
-                'rata_rata_kelas' => [0, 0, 0, 0],
-                'kkm' => $kkm,
-                'kenaikan' => [],
-                'siswa_list' => $defaultSiswaList,
-            ];
-        }
-
-        $labels = $riwayat->pluck('percobaan_ke')->unique()->sort()->values();
-        if ($labels->isEmpty()) {
-            $labels = $defaultLabels;
-        }
-
-        $rataRata = $labels->map(fn ($p) => round($riwayat->where('percobaan_ke', $p)->avg('nilai') ?? 0, 1));
-
-        $kenaikan = $riwayat->groupBy('user_id')->map(function ($items) {
-            $sorted = $items->sortBy('percobaan_ke')->values();
-            $first = $sorted->first();
-            $last = $sorted->last();
-            $prev = $sorted->count() > 1 ? $sorted->get($sorted->count() - 2) : null;
+            $scores = [];
+            foreach ($weeks as $w) {
+                $attemptsInWeek = $studentAttempts->whereBetween('created_at', [$w['start'], $w['end']]);
+                if ($attemptsInWeek->isNotEmpty()) {
+                    $scores[] = (int) $attemptsInWeek->max('nilai');
+                } else {
+                    $scores[] = 0;
+                }
+            }
 
             return [
-                'user_id' => $first->user_id,
-                'nama' => $first->user->name ?? 'Siswa',
-                'nilai_pertama' => $first->nilai,
-                'nilai_terakhir' => $last->nilai,
-                'kenaikan_total' => $last->nilai - $first->nilai,
-                'kenaikan_terakhir' => $prev ? $last->nilai - $prev->nilai : null,
-            ];
-        })->values();
-
-        $siswaList = $riwayat->groupBy('user_id')->map(function ($items) use ($labels) {
-            $first = $items->first();
-            $byAttempt = $items->keyBy('percobaan_ke');
-
-            return [
-                'user_id' => $first->user_id,
-                'nama' => $first->user->name ?? 'Siswa #'.$first->user_id,
-                'scores' => $labels->map(fn ($p) => $byAttempt->get($p)?->nilai ?? 0)->values(),
+                'user_id' => $s->id,
+                'nama' => $s->name,
+                'scores' => $scores,
             ];
         })->values();
 
         return [
-            'materi_id' => $materi->id,
-            'materi_judul' => $materi->judul,
+            'kuis_id' => $kuisId,
+            'kuis_judul' => $kuisJudul,
             'labels' => $labels,
-            'rata_rata_kelas' => $rataRata,
+            'rata_rata_kelas' => $rataRataKelas,
+            'jumlah_kuis' => $jumlahKuisPerMinggu,
             'kkm' => $kkm,
-            'kenaikan' => $kenaikan,
             'siswa_list' => $siswaList,
         ];
     }

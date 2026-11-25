@@ -30,12 +30,19 @@ class PdfReaderApiController extends Controller
             ], 404);
         }
 
-        $fileContent = $disk->get($attachment->path);
+        $filename = $attachment->nama_file;
+        $size = $disk->size($attachment->path);
 
-        return response($fileContent, 200, [
+        return response()->stream(function () use ($disk, $attachment) {
+            $stream = $disk->readStream($attachment->path);
+            if ($stream) {
+                fpassthru($stream);
+                fclose($stream);
+            }
+        }, 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="' . addslashes($attachment->nama_file) . '"',
-            'Content-Length' => strlen($fileContent),
+            'Content-Disposition' => 'inline; filename="' . addslashes($filename) . '"',
+            'Content-Length' => $size,
             'Cache-Control' => 'private, max-age=3600',
         ]);
     }
@@ -63,16 +70,22 @@ class PdfReaderApiController extends Controller
             ], 404);
         }
 
-        $fileContent = $disk->get($attachment->path);
         $filename = $attachment->nama_file;
         if (! str_ends_with(strtolower($filename), '.pdf')) {
             $filename .= '.pdf';
         }
+        $size = $disk->size($attachment->path);
 
-        return response($fileContent, 200, [
+        return response()->stream(function () use ($disk, $attachment) {
+            $stream = $disk->readStream($attachment->path);
+            if ($stream) {
+                fpassthru($stream);
+                fclose($stream);
+            }
+        }, 200, [
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="' . addslashes($filename) . '"',
-            'Content-Length' => strlen($fileContent),
+            'Content-Length' => $size,
         ]);
     }
 
@@ -216,6 +229,7 @@ class PdfReaderApiController extends Controller
         // Update atau create di progress_belajar tanpa merusak nilai kuis/lab
         $progressBelajar = ProgressBelajar::firstOrNew([
             'user_id'   => $user->id,
+            'user_type' => get_class($user),
             'materi_id' => $materi->id,
         ]);
 

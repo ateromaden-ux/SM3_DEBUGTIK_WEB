@@ -10,6 +10,22 @@
  * Dimuat sebelum script halaman spesifik.
  */
 
+// ─── SESSION GUARD ───────────────────────────────────────────────────────────
+/**
+ * Cek response fetch: jika 401, redirect ke login.
+ * Panggil di awal .then() untuk response fetch.
+ * @param {Response} r
+ * @returns {boolean} true jika session expired (harus return dari callback)
+ */
+function checkSession(r) {
+    if (r.status === 401) {
+        showToast('Sesi habis. Mengalihkan ke halaman login...', 'error');
+        setTimeout(() => { window.location.href = '/login'; }, 1500);
+        return true;
+    }
+    return false;
+}
+
 // ─── TOAST NOTIFICATION ──────────────────────────────────────────────────────
 /**
  * Tampilkan toast notifikasi sementara.

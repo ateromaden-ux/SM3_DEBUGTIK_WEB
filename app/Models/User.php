@@ -60,11 +60,11 @@ class User extends Authenticatable
 
     public function riwayatNilai()
     {
-        return $this->hasMany(RiwayatNilai::class);
+        return $this->hasMany(RiwayatNilai::class)->where('user_type', self::class);
     }
 
     public function progressBelajar()
     {
-        return $this->hasMany(ProgressBelajar::class);
+        return $this->hasMany(ProgressBelajar::class)->where('user_type', self::class);
     }
 }
