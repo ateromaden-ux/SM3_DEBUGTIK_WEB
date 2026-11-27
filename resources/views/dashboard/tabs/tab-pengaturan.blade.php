@@ -78,13 +78,6 @@
                     </div>
                 </div>
 
-                <div class="flex justify-end pt-space-xs border-t border-outline-variant/20">
-                    <button type="submit" id="btn-simpan-profil"
-                        class="flex items-center gap-space-xs px-space-xl py-space-sm rounded-xl bg-primary text-on-primary font-title-sm text-title-sm font-semibold hover:opacity-90 transition-opacity shadow-sm active:scale-95">
-                        <span class="material-symbols-outlined text-[18px]">save</span>
-                        Simpan Profil
-                    </button>
-                </div>
             </form>
         </div>
 
@@ -94,30 +87,40 @@
                 <span class="material-symbols-outlined text-secondary text-[20px]">school</span>
                 <h3 class="font-title-sm text-title-sm font-bold text-on-surface">Pengaturan Kelas</h3>
             </div>
-            <div class="p-space-lg grid grid-cols-1 sm:grid-cols-2 gap-space-md">
-                <div class="flex flex-col gap-space-2xs">
-                    <label class="font-label-badge text-label-badge uppercase text-outline">Tahun Ajaran <span class="text-error">*</span></label>
-                    <select id="pg-tahun" name="tahun_ajaran" form="form-profil"
-                        class="h-10 px-space-sm rounded-xl bg-surface-container-low border border-outline-variant/30 font-code-inline text-code-inline text-on-surface focus:outline-none focus:border-secondary cursor-pointer">
-                        @php
-                            $tahunSekarang = (int) date('Y');
-                            $tahunAjaran   = $guru->tahun_ajaran ?? ($tahunSekarang . '/' . ($tahunSekarang + 1));
-                        @endphp
-                        @for($y = $tahunSekarang - 2; $y <= $tahunSekarang + 2; $y++)
-                            @php $opsi = $y . '/' . ($y + 1); @endphp
-                            <option value="{{ $opsi }}" {{ $tahunAjaran === $opsi ? 'selected' : '' }}>
-                                {{ $opsi }}
-                            </option>
-                        @endfor
-                    </select>
+            <div class="p-space-lg flex flex-col gap-space-md">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+                    <div class="flex flex-col gap-space-2xs">
+                        <label class="font-label-badge text-label-badge uppercase text-outline">Tahun Ajaran <span class="text-error">*</span></label>
+                        <select id="pg-tahun" name="tahun_ajaran" form="form-profil"
+                            class="h-10 px-space-sm rounded-xl bg-surface-container-low border border-outline-variant/30 font-code-inline text-code-inline text-on-surface focus:outline-none focus:border-secondary cursor-pointer">
+                            @php
+                                $tahunSekarang = (int) date('Y');
+                                $tahunAjaran   = $guru->tahun_ajaran ?? ($tahunSekarang . '/' . ($tahunSekarang + 1));
+                            @endphp
+                            @for($y = $tahunSekarang - 2; $y <= $tahunSekarang + 2; $y++)
+                                @php $opsi = $y . '/' . ($y + 1); @endphp
+                                <option value="{{ $opsi }}" {{ $tahunAjaran === $opsi ? 'selected' : '' }}>
+                                    {{ $opsi }}
+                                </option>
+                            @endfor
+                        </select>
+                    </div>
+                    <div class="flex flex-col gap-space-2xs">
+                        <label class="font-label-badge text-label-badge uppercase text-outline">Semester <span class="text-error">*</span></label>
+                        <select id="pg-semester" name="semester" form="form-profil"
+                            class="h-10 px-space-sm rounded-xl bg-surface-container-low border border-outline-variant/30 font-body-sm text-body-sm text-on-surface focus:outline-none focus:border-secondary cursor-pointer">
+                            <option value="Ganjil" {{ ($guru->semester ?? 'Ganjil') === 'Ganjil' ? 'selected' : '' }}>Semester Ganjil</option>
+                            <option value="Genap"  {{ ($guru->semester ?? '') === 'Genap'  ? 'selected' : '' }}>Semester Genap</option>
+                        </select>
+                    </div>
                 </div>
-                <div class="flex flex-col gap-space-2xs">
-                    <label class="font-label-badge text-label-badge uppercase text-outline">Semester <span class="text-error">*</span></label>
-                    <select id="pg-semester" name="semester" form="form-profil"
-                        class="h-10 px-space-sm rounded-xl bg-surface-container-low border border-outline-variant/30 font-body-sm text-body-sm text-on-surface focus:outline-none focus:border-secondary cursor-pointer">
-                        <option value="Ganjil" {{ ($guru->semester ?? 'Ganjil') === 'Ganjil' ? 'selected' : '' }}>Semester Ganjil</option>
-                        <option value="Genap"  {{ ($guru->semester ?? '') === 'Genap'  ? 'selected' : '' }}>Semester Genap</option>
-                    </select>
+
+                <div class="flex justify-end pt-space-xs border-t border-outline-variant/20">
+                    <button type="submit" id="btn-simpan-profil" form="form-profil"
+                        class="flex items-center gap-space-xs px-space-xl py-space-sm rounded-xl bg-primary text-on-primary font-title-sm text-title-sm font-semibold hover:opacity-90 transition-opacity shadow-sm active:scale-95">
+                        <span class="material-symbols-outlined text-[18px]">save</span>
+                        Simpan Profil
+                    </button>
                 </div>
             </div>
         </div>

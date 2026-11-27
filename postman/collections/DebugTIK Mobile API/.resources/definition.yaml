@@ -1,0 +1,7 @@
+$kind: collection
+description: Koleksi lengkap REST API Laravel DebugTIK untuk integrasi aplikasi mobile Flutter.
+variables:
+  baseUrl: http://127.0.0.1:8000/api
+  token: ""
+auth:
+  type: apikey

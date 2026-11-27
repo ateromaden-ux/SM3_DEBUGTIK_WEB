@@ -62,10 +62,10 @@ class AuthApiController extends Controller
 
     /**
      * POST /api/auth/login
-     * Login untuk siswa (users) atau guru (gurus).
+     * Login akun siswa pada tabel users.
      *
-     * Body: { email, password, role?: "siswa"|"guru" }
-     * Response: { success, message, data: { token, type, user|guru, role } }
+     * Body: { email, password }
+     * Response: { success, message, data: { token, type, user } }
      */
     public function login(Request $request)
     {
@@ -105,6 +105,49 @@ class AuthApiController extends Controller
             'success' => false,
             'message' => 'Email atau kata sandi salah.',
         ], 401);
+    }
+
+    /**
+     * POST /api/guru/auth/login
+     * Login guru yang akunnya dibuat oleh Super Admin.
+     */
+    public function guruLogin(Request $request)
+    {
+        $validated = $request->validate([
+            'email' => 'required|email',
+            'password' => 'required|string',
+        ]);
+
+        $guru = Guru::where('email', $validated['email'])
+            ->where('role', 'teacher')
+            ->first();
+
+        if (! $guru || ! Hash::check($validated['password'], $guru->password)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Email atau kata sandi salah.',
+            ], 401);
+        }
+
+        if (! $guru->active) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun guru tidak aktif.',
+            ], 403);
+        }
+
+        $token = $guru->createApiToken('guru-login');
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Login guru berhasil.',
+            'data' => [
+                'token' => $token,
+                'type' => 'Bearer',
+                'role' => 'guru',
+                'user' => $this->formatGuru($guru->fresh()),
+            ],
+        ]);
     }
 
     /**

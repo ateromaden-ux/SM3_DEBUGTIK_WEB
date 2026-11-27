@@ -11,6 +11,32 @@ class GuruPasswordTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_super_admin_can_open_manage_guru_page_and_create_guru()
+    {
+        $this->withSession(['is_super_admin' => true])
+            ->get(route('admin.guru.index'))
+            ->assertRedirect(route('admin.dashboard'));
+
+        $this->withSession(['is_super_admin' => true])
+            ->followingRedirects()
+            ->get(route('admin.guru.index'))
+            ->assertOk()
+            ->assertSee('Manajemen Akun Guru')
+            ->assertSee('Tambah Pengajar Baru');
+
+        $this->post(route('admin.guru.store'), [
+            'name' => 'Guru Baru',
+            'email' => 'guru-baru@test.com',
+            'password' => 'password123',
+            'role' => 'teacher',
+            'sekolah' => 'SMA Test',
+        ])->assertRedirect();
+
+        $guru = Guru::where('email', 'guru-baru@test.com')->firstOrFail();
+        $this->assertSame('teacher', $guru->role);
+        $this->assertTrue(\Hash::check('password123', $guru->password));
+    }
+
     public function test_admin_can_change_guru_password()
     {
         $admin = SuperAdmin::create(['username' => 'admin', 'password' => \Hash::make('password')]);

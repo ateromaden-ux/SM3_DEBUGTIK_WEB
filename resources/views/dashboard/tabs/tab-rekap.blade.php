@@ -74,7 +74,11 @@
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md mb-space-lg">
             <div>
                 <h2 class="font-headline-md text-headline-md font-bold text-on-surface">Grafik Perkembangan Nilai</h2>
-                <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Tren evaluasi dan perkembangan nilai kuis siswa setiap minggu.</p>
+                <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
+                    Tren nilai kuis per minggu selama bulan ini.
+                    <span id="grafikJumlahSiswa" class="font-medium">Memuat jumlah siswa...</span>
+                </p>
+                <p id="chartTrendNotice" role="status" aria-live="polite" class="hidden mt-2 max-w-md text-xs text-on-surface-variant"></p>
             </div>
             <div class="flex flex-wrap items-center gap-space-sm">
                 <div class="flex items-center gap-2">
@@ -99,10 +103,12 @@
 
         <div class="relative w-full" style="min-height: 320px;">
             <canvas id="nilaiChart" height="320"></canvas>
-            <div id="chartEmptyState" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-surface-container-lowest/90 text-outline font-body-sm rounded-lg">
-                <span class="material-symbols-outlined text-4xl mb-2 text-outline/40">query_stats</span>
-                <p class="font-medium text-on-surface-variant">Belum ada data evaluasi kuis</p>
-                <p class="text-xs text-outline mt-1">Siswa belum melakukan pengerjaan kuis pada periode ini.</p>
+            <div id="chartEmptyState" role="status" aria-live="polite" class="hidden absolute right-2 top-2 z-10 flex max-w-xs items-start gap-2 rounded-lg border border-outline-variant/30 bg-surface-container-lowest/95 px-3 py-2 text-body-sm text-on-surface-variant shadow-sm">
+                <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">info</span>
+                <div>
+                    <p id="chartEmptyTitle" class="font-medium text-on-surface">Belum ada nilai kuis bulan ini</p>
+                    <p id="chartEmptyDescription" class="mt-1 text-xs">Grafik akan terisi setelah siswa mengerjakan kuis.</p>
+                </div>
             </div>
         </div>
     </div>

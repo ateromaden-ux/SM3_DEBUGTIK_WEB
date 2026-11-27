@@ -34,7 +34,7 @@
                              :style="`width: ${(currentIndex + 1) / questions.length * 100}%`"></div>
                     </div>
                 </div>
-                <div class="text-right">
+                <div class="text-right" x-show="hasTimerForCurrentQuestion()">
                     <p class="font-label-badge text-label-badge text-primary font-bold" x-text="`${timer}s`"></p>
                     <p class="text-body-sm text-on-surface-variant text-xs mt-space-2xs">Sisa waktu</p>
                 </div>
@@ -105,7 +105,7 @@
                     <span class="material-symbols-outlined text-[48px] text-primary">check_circle</span>
                 </div>
                 <h1 class="font-headline-lg text-headline-lg text-on-surface font-bold mb-space-sm">Kuis Selesai!</h1>
-                <p class="text-body-md text-on-surface-variant">Waktu: <span x-text="totalTime"></span> detik</p>
+                <p x-show="hasTimedQuestions" class="text-body-md text-on-surface-variant">Waktu: <span x-text="totalTime"></span> detik</p>
             </div>
 
             <div class="bg-surface-container-lowest rounded-2xl p-space-lg mb-space-lg">
@@ -138,6 +138,14 @@ document.addEventListener('alpine:init', () => {
         answers: [],
         timerInterval: null,
 
+        get hasTimedQuestions() {
+            return this.questions.some(question => Number(question.waktu) > 0);
+        },
+
+        hasTimerForCurrentQuestion() {
+            return Number(this.questions[this.currentIndex]?.waktu) > 0;
+        },
+
         init() {
             // Deduplicate opsi_jawaban for each question
             this.questions = this.questions.map(q => ({
@@ -151,10 +159,14 @@ document.addEventListener('alpine:init', () => {
         },
 
         startTimer() {
-            const questionTime = this.questions[this.currentIndex]?.waktu || 60;
-            this.timer = questionTime;
-            
             if (this.timerInterval) clearInterval(this.timerInterval);
+            const questionTime = Number(this.questions[this.currentIndex]?.waktu);
+            if (!Number.isFinite(questionTime) || questionTime <= 0) {
+                this.timer = 0;
+                this.timerInterval = null;
+                return;
+            }
+            this.timer = questionTime;
             
             this.timerInterval = setInterval(() => {
                 this.totalTime++;

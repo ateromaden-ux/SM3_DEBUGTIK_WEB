@@ -161,6 +161,373 @@ class StudentIntegrationTest extends TestCase
         $this->assertTrue(Hash::check('newpassword123', $student->fresh()->password));
     }
 
+    public function test_completed_learning_progress_does_not_mark_an_unattempted_quiz_complete(): void
+    {
+        $student = Student::create([
+            'name' => 'Siswa Belum Kuis',
+            'email' => 'belum-kuis@debugtik.test',
+            'password' => 'password123',
+            'active' => true,
+        ]);
+
+        ProgressBelajar::create([
+            'user_id' => $student->id,
+            'user_type' => Student::class,
+            'materi_id' => $this->materi->id,
+            'nilai_kuis' => 0,
+            'status' => 'selesai',
+            'status_selesai' => true,
+            'persentase_selesai' => 100,
+        ]);
+
+        $token = $student->createApiToken('test');
+        $response = $this->getJson('/api/kuis/daftar', [
+            'Authorization' => 'Bearer ' . $token,
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.0.progres', null);
+
+        $this->getJson('/api/kuis/rekap', [
+            'Authorization' => 'Bearer ' . $token,
+        ])->assertOk()
+            ->assertJsonPath('data.tuntas_kuis', 0)
+            ->assertJsonPath('data.skor_rerata', 0);
+    }
+
+    public function test_zero_score_attempt_is_not_marked_as_passing(): void
+    {
+        $student = Student::create([
+            'name' => 'Siswa Nilai Nol',
+            'email' => 'nilai-nol@debugtik.test',
+            'password' => 'password123',
+            'active' => true,
+        ]);
+
+        ProgressBelajar::create([
+            'user_id' => $student->id,
+            'user_type' => Student::class,
+            'materi_id' => $this->materi->id,
+            'nilai_kuis' => 0,
+            'status' => 'selesai',
+            'status_selesai' => true,
+        ]);
+        RiwayatNilai::create([
+            'user_id' => $student->id,
+            'user_type' => Student::class,
+            'materi_id' => $this->materi->id,
+            'kuis_settings_id' => $this->kuisSettings->id,
+            'jenis' => 'kuis',
+            'nilai' => 0,
+            'percobaan_ke' => 1,
+        ]);
+
+        $response = $this->getJson('/api/kuis/daftar', [
+            'Authorization' => 'Bearer ' . $student->createApiToken('test'),
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.0.progres.selesai', false)
+            ->assertJsonPath('data.0.progres.nilai_kuis', 0)
+            ->assertJsonPath('data.0.progres.total_percobaan', 1);
+
+        $this->getJson('/api/kuis/rekap', [
+            'Authorization' => 'Bearer ' . $student->createApiToken('test'),
+        ])->assertOk()
+            ->assertJsonPath('data.tuntas_kuis', 1)
+            ->assertJsonPath('data.skor_rerata', 0);
+
+        $this->getJson('/api/student/auth/progres-belajar', [
+            'Authorization' => 'Bearer ' . $student->createApiToken('test'),
+        ])->assertOk()
+            ->assertJsonPath('data.kuis_selesai', 1)
+            ->assertJsonPath('data.nilai_rerata_kuis', 0);
+    }
+
+    public function test_quiz_list_returns_the_best_score_used_for_pass_status(): void
+    {
+        $student = Student::create([
+            'name' => 'Siswa Perbaikan',
+            'email' => 'perbaikan@debugtik.test',
+            'password' => 'password123',
+            'active' => true,
+        ]);
+
+        foreach ([0, 85] as $index => $score) {
+            RiwayatNilai::create([
+                'user_id' => $student->id,
+                'user_type' => Student::class,
+                'materi_id' => $this->materi->id,
+                'kuis_settings_id' => $this->kuisSettings->id,
+                'jenis' => 'kuis',
+                'nilai' => $score,
+                'percobaan_ke' => $index + 1,
+            ]);
+        }
+
+        $response = $this->getJson('/api/kuis/daftar', [
+            'Authorization' => 'Bearer ' . $student->createApiToken('test'),
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.0.progres.selesai', true)
+            ->assertJsonPath('data.0.progres.nilai_kuis', 85)
+            ->assertJsonPath('data.0.progres.total_percobaan', 2);
+
+        $this->getJson('/api/kuis/rekap', [
+            'Authorization' => 'Bearer ' . $student->createApiToken('test'),
+        ])->assertOk()
+            ->assertJsonPath('data.tuntas_kuis', 1)
+            ->assertJsonPath('data.skor_rerata', 85);
+
+        $this->getJson('/api/student/auth/progres-belajar', [
+            'Authorization' => 'Bearer ' . $student->createApiToken('test'),
+        ])->assertOk()
+            ->assertJsonPath('data.kuis_selesai', 1)
+            ->assertJsonPath('data.nilai_rerata_kuis', 85);
+    }
+
+    public function test_new_quiz_does_not_inherit_attempts_from_another_quiz_for_same_materi(): void
+    {
+        $student = Student::create([
+            'name' => 'Siswa Kuis Baru',
+            'email' => 'kuis-baru@debugtik.test',
+            'password' => 'password123',
+            'active' => true,
+        ]);
+
+        RiwayatNilai::create([
+            'user_id' => $student->id,
+            'user_type' => Student::class,
+            'materi_id' => $this->materi->id,
+            'kuis_settings_id' => $this->kuisSettings->id,
+            'jenis' => 'kuis',
+            'nilai' => 90,
+            'percobaan_ke' => 1,
+        ]);
+
+        $newQuiz = KuisSettings::create([
+            'guru_id' => $this->guru->id,
+            'materi_id' => $this->materi->id,
+            'nama_kuis' => 'Kuis Baru',
+            'id_kuis' => 'KS-HTML-02',
+            'kkm' => 70,
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+
+        $token = $student->createApiToken('test');
+        $listResponse = $this->getJson('/api/kuis/daftar', [
+            'Authorization' => 'Bearer ' . $token,
+        ]);
+        $listResponse->assertOk();
+        $quizList = collect($listResponse->json('data'));
+        $this->assertNull($quizList->firstWhere('id', $newQuiz->id)['progres']);
+
+        $this->getJson('/api/kuis/rekap', [
+            'Authorization' => 'Bearer ' . $token,
+        ])->assertOk()
+            ->assertJsonPath('data.tuntas_kuis', 1)
+            ->assertJsonPath('data.total_kuis', 2)
+            ->assertJsonPath('data.skor_rerata', 90);
+
+        $this->getJson('/api/student/auth/progres-belajar', [
+            'Authorization' => 'Bearer ' . $token,
+        ])->assertOk()
+            ->assertJsonPath('data.kuis_selesai', 1)
+            ->assertJsonPath('data.total_kuis', 2)
+            ->assertJsonPath('data.nilai_rerata_kuis', 90);
+    }
+
+    public function test_quiz_summary_teacher_filter_excludes_lab_admin_without_deleting_account(): void
+    {
+        $teacherWithoutContent = Guru::create([
+            'name' => 'Guru Baru Tanpa Materi',
+            'email' => 'guru-baru-rekap@debugtik.test',
+            'password' => 'password123',
+            'role' => 'teacher',
+            'sekolah' => 'SMAN 1 DebugTIK',
+            'active' => true,
+        ]);
+        $admin = Guru::create([
+            'name' => 'Super Admin Utama',
+            'email' => 'admin-filter@debugtik.test',
+            'password' => 'password123',
+            'role' => 'lab_admin',
+            'sekolah' => 'SMAN 1 DebugTIK',
+            'active' => true,
+        ]);
+        $materi = MateriBelajar::create([
+            'id_materi' => 'MAT-ADMIN-FILTER',
+            'guru_id' => $admin->id,
+            'judul' => 'Materi Admin',
+            'deskripsi' => 'Deskripsi',
+            'kategori' => 'HTML Dasar',
+            'level' => 'Pemula',
+            'konten' => '<p>Konten</p>',
+            'estimasi_waktu' => 30,
+            'tingkat_kesulitan' => 1,
+            'published' => true,
+        ]);
+        KuisSettings::create([
+            'guru_id' => $admin->id,
+            'materi_id' => $materi->id,
+            'nama_kuis' => 'Kuis Admin',
+            'id_kuis' => 'KS-ADMIN-FILTER',
+            'kkm' => 70,
+            'status' => 'published',
+        ]);
+        $student = Student::create([
+            'name' => 'Siswa Rekap Guru',
+            'email' => 'rekap-guru@debugtik.test',
+            'password' => 'password123',
+            'active' => true,
+        ]);
+
+        $response = $this->getJson('/api/kuis/rekap', [
+            'Authorization' => 'Bearer ' . $student->createApiToken('test'),
+        ]);
+
+        $response->assertOk();
+        $teacherNames = array_column($response->json('data.guru_list'), 'name');
+        sort($teacherNames);
+        $expectedTeacherNames = [$this->guru->name, $teacherWithoutContent->name];
+        sort($expectedTeacherNames);
+        $this->assertSame(
+            $expectedTeacherNames,
+            $teacherNames
+        );
+        $this->assertDatabaseHas('gurus', [
+            'id' => $admin->id,
+            'name' => 'Super Admin Utama',
+            'role' => 'lab_admin',
+        ]);
+    }
+
+    public function test_quiz_endpoints_prefer_quiz_id_when_it_overlaps_another_materi_id(): void
+    {
+        $otherMateri = MateriBelajar::create([
+            'id_materi' => 'MAT-TEST-002',
+            'guru_id' => $this->guru->id,
+            'judul' => 'Materi Kedua',
+            'deskripsi' => 'Deskripsi',
+            'kategori' => 'HTML Dasar',
+            'level' => 'Pemula',
+            'konten' => '<p>Konten</p>',
+            'estimasi_waktu' => 30,
+            'tingkat_kesulitan' => 1,
+            'published' => true,
+        ]);
+        $this->kuisSettings->update(['materi_id' => $otherMateri->id]);
+
+        $newQuiz = KuisSettings::create([
+            'guru_id' => $this->guru->id,
+            'materi_id' => $this->materi->id,
+            'nama_kuis' => 'Kuis Identitas',
+            'id_kuis' => 'KS-HTML-ID',
+            'kkm' => 70,
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+        $student = Student::create([
+            'name' => 'Siswa Identitas Kuis',
+            'email' => 'identitas-kuis@debugtik.test',
+            'password' => 'password123',
+            'active' => true,
+        ]);
+
+        $this->getJson("/api/kuis/{$newQuiz->id}", [
+            'Authorization' => 'Bearer ' . $student->createApiToken('test'),
+        ])->assertOk()
+            ->assertJsonPath('data.settings_id', $newQuiz->id)
+            ->assertJsonPath('data.id_kuis', 'KS-HTML-ID');
+    }
+
+    public function test_quiz_api_includes_the_configured_question_time_limit(): void
+    {
+        $this->soal->update(['waktu' => 45]);
+
+        $student = Student::create([
+            'name' => 'Siswa Timer',
+            'email' => 'timer@debugtik.test',
+            'password' => 'password123',
+            'active' => true,
+        ]);
+
+        $response = $this->getJson("/api/kuis/{$this->materi->id}", [
+            'Authorization' => 'Bearer ' . $student->createApiToken('test'),
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.soal.0.waktu', 45);
+    }
+
+    public function test_quiz_submit_accepts_a_blank_answer_when_a_question_times_out(): void
+    {
+        $student = Student::create([
+            'name' => 'Siswa Waktu Habis',
+            'email' => 'waktu-habis@debugtik.test',
+            'password' => 'password123',
+            'active' => true,
+        ]);
+
+        $response = $this->postJson("/api/kuis/{$this->materi->id}/submit", [
+            'jawaban' => [
+                [
+                    'id_soal' => $this->soal->id,
+                    'jawaban' => [''],
+                ],
+            ],
+        ], [
+            'Authorization' => 'Bearer ' . $student->createApiToken('test'),
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.nilai_akhir', 0)
+            ->assertJsonPath('data.hasil_per_soal.0.benar', false);
+    }
+
+    public function test_multiple_answer_requires_exactly_all_correct_options(): void
+    {
+        $this->soal->update([
+            'tipe' => 'multiple_answer',
+            'opsi_jawaban' => ['Opsi A', 'Opsi B', 'Opsi C', 'Opsi D'],
+            'kunci_jawaban' => ['Opsi B', 'Opsi D'],
+        ]);
+        $student = Student::create([
+            'name' => 'Siswa Multiple Answer',
+            'email' => 'multiple-answer@debugtik.test',
+            'password' => 'password123',
+            'active' => true,
+        ]);
+        $token = $student->createApiToken('test');
+
+        $this->getJson("/api/kuis/{$this->materi->id}", [
+            'Authorization' => "Bearer {$token}",
+        ])->assertOk()
+            ->assertJsonPath('data.soal.0.correct_indices', [1, 3]);
+
+        foreach ([
+            [['Opsi B'], false],
+            [['Opsi B', 'Opsi D', 'Opsi A'], false],
+            [['Opsi B', 'Opsi D'], true],
+        ] as [$answers, $expectedCorrect]) {
+            $response = $this->postJson("/api/kuis/{$this->materi->id}/submit", [
+                'jawaban' => [
+                    [
+                        'id_soal' => $this->soal->id,
+                        'jawaban' => $answers,
+                    ],
+                ],
+            ], [
+                'Authorization' => "Bearer {$token}",
+            ]);
+
+            $response->assertOk()
+                ->assertJsonPath('data.hasil_per_soal.0.benar', $expectedCorrect);
+        }
+    }
+
     public function test_student_submit_kuis_saves_riwayat_and_progress_with_correct_user_type(): void
     {
         $student = Student::create([
@@ -191,6 +558,7 @@ class StudentIntegrationTest extends TestCase
             'user_id' => $student->id,
             'user_type' => Student::class,
             'materi_id' => $this->materi->id,
+            'kuis_settings_id' => $this->kuisSettings->id,
             'jenis' => 'kuis',
             'nilai' => 100,
         ]);
@@ -203,6 +571,18 @@ class StudentIntegrationTest extends TestCase
             'nilai_kuis' => 100,
             'status' => 'selesai',
         ]);
+
+        $this->getJson('/api/kuis/rekap', [
+            'Authorization' => "Bearer {$token}",
+        ])->assertOk()
+            ->assertJsonPath('data.tuntas_kuis', 1)
+            ->assertJsonPath('data.skor_rerata', 100);
+
+        $this->getJson('/api/student/auth/progres-belajar', [
+            'Authorization' => "Bearer {$token}",
+        ])->assertOk()
+            ->assertJsonPath('data.kuis_selesai', 1)
+            ->assertJsonPath('data.nilai_rerata_kuis', 100);
     }
 
     public function test_student_submit_lab_does_not_throw_500_and_saves_progress(): void

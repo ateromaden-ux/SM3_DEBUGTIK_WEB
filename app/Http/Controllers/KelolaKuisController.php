@@ -4,7 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Guru;
 use App\Models\KuisSettings;
+use App\Models\Attachment;
+use App\Models\KuisTik;
 use App\Models\MateriBelajar;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -64,5 +69,46 @@ class KelolaKuisController extends Controller
         return redirect()
             ->route('kuis.page', $settings->id)
             ->with('success', 'Kuis "'.$settings->nama_kuis.'" berhasil dibuat. Mulai tambah soal!');
+    }
+
+    /**
+     * DELETE /kelola-kuis/{settings}
+     */
+    public function destroy(int $settings)
+    {
+        $guru = Auth::guard('guru')->user();
+        $kuis = KuisSettings::where('guru_id', $guru->id)->findOrFail($settings);
+        $attachments = collect();
+
+        DB::transaction(function () use ($kuis, &$attachments) {
+            $soalIds = $kuis->soal()->pluck('id');
+            $attachments = Attachment::where('attachable_type', KuisTik::class)
+                ->whereIn('attachable_id', $soalIds)
+                ->get();
+
+            Attachment::whereKey($attachments->modelKeys())->delete();
+            $kuis->delete();
+        });
+
+        $failedFileDeletes = [];
+        foreach ($attachments as $attachment) {
+            $disk = Storage::disk($attachment->disk);
+            if ($disk->exists($attachment->path) && ! $disk->delete($attachment->path)) {
+                $failedFileDeletes[] = $attachment->id;
+                Log::warning('Failed to remove a quiz attachment after deleting its quiz.', [
+                    'attachment_id' => $attachment->id,
+                    'quiz_id' => $kuis->id,
+                ]);
+            }
+        }
+
+        $message = 'Kuis dan soal terkait berhasil dihapus.';
+        if ($failedFileDeletes !== []) {
+            $message .= ' Beberapa file lampiran gagal dihapus.';
+        }
+
+        return redirect()
+            ->route('kelola-kuis')
+            ->with($failedFileDeletes === [] ? 'success' : 'warning', $message);
     }
 }

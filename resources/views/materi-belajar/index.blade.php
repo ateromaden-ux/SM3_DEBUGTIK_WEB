@@ -249,8 +249,8 @@
                     </div>
                     <div>
                         <div class="flex items-baseline gap-space-2xs">
-                            <span class="text-on-surface leading-none" style="font-size: 48px; line-height: 56px; letter-spacing: -0.03em; font-weight: 700; font-family: 'Space Grotesk';">{{ $metrics['siswa_online'] }}</span>
-                            <span class="font-body-sm text-body-sm text-tertiary font-semibold">Online</span>
+                            <span class="text-on-surface leading-none" style="font-size: 48px; line-height: 56px; letter-spacing: -0.03em; font-weight: 700; font-family: 'Space Grotesk';">{{ $metrics['total_siswa'] }}</span>
+                            <span class="font-body-sm text-body-sm text-tertiary font-semibold">Terdaftar</span>
                         </div>
                         <p class="font-body-sm text-body-sm text-on-surface-variant mt-space-2xs">
                             Kelas X TIK 1 & X TIK 2

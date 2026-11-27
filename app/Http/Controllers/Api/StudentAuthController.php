@@ -5,8 +5,11 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\ApiToken;
 use App\Models\Student;
+use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
 class StudentAuthController extends Controller
@@ -94,6 +97,115 @@ class StudentAuthController extends Controller
             // Backward compat dengan Flutter yang baca top-level
             'token' => $token,
             'user'  => $this->formatStudent($student),
+        ]);
+    }
+
+    /**
+     * POST /api/student/auth/google
+     * Verifikasi Google ID token lalu login hanya ke akun siswa yang sudah terdaftar.
+     */
+    public function googleLogin(Request $request)
+    {
+        $validated = $request->validate([
+            'id_token' => 'required|string|max:4096',
+        ]);
+
+        $clientId = config('services.google.client_id');
+        if (! is_string($clientId) || $clientId === '') {
+            logger()->error('Google student login is missing its OAuth client ID.');
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Login Google belum dikonfigurasi. Hubungi administrator.',
+            ], 503);
+        }
+
+        try {
+            $googleResponse = Http::acceptJson()
+                ->timeout(8)
+                ->get('https://oauth2.googleapis.com/tokeninfo', [
+                    'id_token' => $validated['id_token'],
+                ]);
+        } catch (ConnectionException $exception) {
+            logger()->warning('Google token verification could not be reached.', [
+                'exception' => $exception::class,
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Layanan Google sedang tidak tersedia. Coba lagi nanti.',
+            ], 503);
+        }
+
+        if ($googleResponse->serverError()) {
+            logger()->warning('Google token verification returned a server error.', [
+                'status' => $googleResponse->status(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Layanan Google sedang tidak tersedia. Coba lagi nanti.',
+            ], 503);
+        }
+
+        $claims = $googleResponse->json();
+        $expiresAt = is_array($claims)
+            ? filter_var($claims['exp'] ?? null, FILTER_VALIDATE_INT)
+            : false;
+        $emailVerified = is_array($claims)
+            ? filter_var($claims['email_verified'] ?? false, FILTER_VALIDATE_BOOLEAN)
+            : false;
+
+        if (
+            ! $googleResponse->successful()
+            || ! is_array($claims)
+            || ! is_string($claims['aud'] ?? null)
+            || ! hash_equals($clientId, $claims['aud'])
+            || ! in_array($claims['iss'] ?? null, ['accounts.google.com', 'https://accounts.google.com'], true)
+            || ! is_string($claims['sub'] ?? null)
+            || $claims['sub'] === ''
+            || ! is_string($claims['email'] ?? null)
+            || filter_var($claims['email'], FILTER_VALIDATE_EMAIL) === false
+            || ! $emailVerified
+            || $expiresAt === false
+            || $expiresAt <= now()->timestamp
+        ) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Token Google tidak valid. Silakan coba lagi.',
+            ], 401);
+        }
+
+        $email = mb_strtolower(trim($claims['email']));
+        $student = Student::whereRaw('LOWER(email) = ?', [$email])->first();
+
+        if (! $student) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Email Google belum terdaftar sebagai akun siswa.',
+            ], 403);
+        }
+
+        if (! $student->active) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun Anda tidak aktif. Hubungi administrator.',
+            ], 403);
+        }
+
+        $token = $student->createApiToken('student-google-login');
+        $user = $this->formatStudent($student);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Login berhasil. Selamat datang, ' . $student->name . '!',
+            'data' => [
+                'token' => $token,
+                'type' => 'Bearer',
+                'user' => $user,
+            ],
+            'token' => $token,
+            'user' => $user,
         ]);
     }
 
@@ -258,17 +370,19 @@ class StudentAuthController extends Controller
                 $q->where('status', 'selesai')->orWhere('persentase_selesai', '>=', 100);
             })->count();
 
-        // Total kuis & kuis selesai
-        $totalKuis = \App\Models\KuisSettings::where('status', 'published')->count();
-        $kuisSelesai = \App\Models\ProgressBelajar::where('user_id', $userId)
+        // Statistik kuis hanya dihitung dari percobaan kuis yang benar-benar tersimpan.
+        $publishedQuizzes = \App\Models\KuisSettings::where('status', 'published')->get();
+        $totalKuis = $publishedQuizzes->count();
+        $quizIds = $publishedQuizzes->pluck('id');
+        $scoresByQuiz = \App\Models\RiwayatNilai::where('user_id', $userId)
             ->where('user_type', $userType)
-            ->whereNotNull('nilai_kuis')
-            ->count();
-
-        $avgNilai = \App\Models\ProgressBelajar::where('user_id', $userId)
-            ->where('user_type', $userType)
-            ->whereNotNull('nilai_kuis')
-            ->avg('nilai_kuis') ?? 0;
+            ->where('jenis', 'kuis')
+            ->whereIn('kuis_settings_id', $quizIds)
+            ->get(['kuis_settings_id', 'nilai'])
+            ->groupBy('kuis_settings_id')
+            ->map(fn ($attempts) => $attempts->max('nilai'));
+        $kuisSelesai = $scoresByQuiz->count();
+        $avgNilai = $scoresByQuiz->count() > 0 ? $scoresByQuiz->avg() : 0;
 
         // Aktivitas mingguan (Senin - Minggu pada minggu berjalan)
         $startOfWeek = now()->startOfWeek();
@@ -416,15 +530,20 @@ class StudentAuthController extends Controller
 
     private function formatStudent(Student $student): array
     {
+        $fotoProfil = null;
+        if ($student->foto_profil) {
+            /** @var FilesystemAdapter $publicDisk */
+            $publicDisk = Storage::disk('public');
+            $fotoProfil = $publicDisk->url($student->foto_profil);
+        }
+
         return [
             'id'          => $student->id,
             'name'        => $student->name,
             'email'       => $student->email,
             'kelas'       => $student->kelas,
             'no_hp'       => $student->no_hp,
-            'foto_profil' => $student->foto_profil
-                ? Storage::disk('public')->url($student->foto_profil)
-                : null,
+            'foto_profil' => $fotoProfil,
             'active'      => $student->active,
             'last_login'  => $student->last_login?->toIso8601String(),
             'created_at'  => $student->created_at?->toIso8601String(),

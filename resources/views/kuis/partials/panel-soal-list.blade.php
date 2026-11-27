@@ -66,7 +66,7 @@
                     <div class="flex items-center gap-space-md">
                         <span class="font-label-badge text-label-badge text-on-surface-variant flex items-center gap-space-2xs">
                             <span class="material-symbols-outlined text-[12px]">timer</span>
-                            {{ $soal->waktu ?? 30 }}s
+                            {{ $soal->waktu > 0 ? $soal->waktu . 's' : 'Nonaktif' }}
                         </span>
                         <span class="font-label-badge text-label-badge text-on-surface-variant">{{ $soal->poin }} poin</span>
                     </div>

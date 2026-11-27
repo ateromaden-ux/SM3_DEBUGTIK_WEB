@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/register"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+        "name": "Siswa Baru",
+        "email": "siswa.baru@gmail.com",
+        "password": "password123",
+        "password_confirmation": "password123",
+        "kelas": "X RPL 1"
+    }
+order: 1000

@@ -2,6 +2,10 @@
 workspace:
   id: 04de6501-54e9-4cb1-b483-0953fe05b4c2
 
+cloudResources:
+  collections:
+    ../postman/collections/DebugTIK Mobile API: 773b58a3-46a9-49f1-b385-333c6c28d8b3
+
 # All resources in the `postman/` folder are automatically registered in Local View.
 # Point to additional files outside the `postman/` folder to register them individually. Example:
 #localResources:

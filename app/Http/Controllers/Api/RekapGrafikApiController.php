@@ -12,9 +12,10 @@ class RekapGrafikApiController extends Controller
     {
         $guru = $request->user();
         $guruId = $guru ? $guru->id : (auth('guru')->id() ?? auth()->id() ?? 5);
-        $kuisId = $request->query('kuis_id') ?? $request->query('materi_id');
+        $kuisId = $request->query('kuis_id');
+        $materiId = $request->query('materi_id');
 
-        $data = $service->getGrafikData($guruId, $kuisId);
+        $data = $service->getGrafikData($guruId, $kuisId, $materiId);
 
         return response()->json([
             'success' => true,

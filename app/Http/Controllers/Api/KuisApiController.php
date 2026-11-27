@@ -3,14 +3,16 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Attachment;
 use App\Models\Guru;
 use App\Models\KuisSettings;
 use App\Models\KuisTik;
 use App\Models\MateriBelajar;
-use App\Models\ProgressBelajar;
-use App\Models\User;
 use App\Models\RiwayatNilai;
+use App\Models\ProgressBelajar;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Request;
 
 class KuisApiController extends Controller
@@ -32,9 +34,10 @@ class KuisApiController extends Controller
             $query->where('guru_id', (int) $filterGuruId);
         }
 
+        /** @var \Illuminate\Database\Eloquent\Collection<int, KuisSettings> $settingsList */
         $settingsList = $query->orderBy('published_at', 'desc')->get();
 
-        $data = $settingsList->map(function ($s) use ($user, $userType) {
+        $data = $settingsList->map(function (KuisSettings $s) use ($user, $userType) {
             // Hitung jumlah soal
             $totalSoal = KuisTik::where(function ($q) use ($s) {
                 $q->where('kuis_settings_id', $s->id);
@@ -47,26 +50,25 @@ class KuisApiController extends Controller
 
             $materiId = $this->resolveMateriId($s);
 
-            // Cek progress pengerjaan jika ada materi_id
+            // Progress modul umum tidak cukup untuk menyatakan kuis sudah dikerjakan.
             $progres = null;
-            if ($user && $materiId) {
-                $pb = ProgressBelajar::where('user_id', $user->id)
+            if ($user) {
+                $riwayatKuis = RiwayatNilai::where('user_id', $user->id)
                     ->where('user_type', $userType)
-                    ->where('materi_id', $materiId)
-                    ->first();
-                if ($pb && ($pb->nilai_kuis !== null || $pb->status === 'selesai' || $pb->status_selesai)) {
-                    // Hitung total percobaan dari riwayat
-                    $totalPercobaan = RiwayatNilai::where('user_id', $user->id)
-                        ->where('user_type', $userType)
-                        ->where('materi_id', $materiId)
-                        ->where('jenis', 'kuis')
-                        ->count();
+                    ->where('kuis_settings_id', $s->id)
+                    ->where('jenis', 'kuis')
+                    ->orderBy('percobaan_ke')
+                    ->get(['nilai', 'percobaan_ke']);
+
+                if ($riwayatKuis->isNotEmpty()) {
+                    $nilaiTerbaik = $riwayatKuis->max('nilai');
+                    $lulus = $nilaiTerbaik >= $s->kkm;
                     $progres = [
-                        'selesai' => (bool) ($pb->status_selesai || $pb->status === 'selesai'),
-                        'nilai_kuis' => $pb->nilai_kuis,       // nilai pertama kali (tidak berubah)
-                        'status' => $pb->status,
-                        'total_percobaan' => $totalPercobaan,  // info percobaan ke berapa
-                        'bisa_ulangi' => true,                 // selalu bisa diulangi
+                        'selesai' => $lulus,
+                        'nilai_kuis' => $nilaiTerbaik,
+                        'status' => $lulus ? 'selesai' : 'perlu_perbaikan',
+                        'total_percobaan' => $riwayatKuis->count(),
+                        'bisa_ulangi' => true,
                     ];
                 }
             }
@@ -115,20 +117,19 @@ class KuisApiController extends Controller
         $allPublishedSettings = $kuisSettingsQuery->get();
         $totalKuis = $allPublishedSettings->count();
 
-        // Materi IDs dari kuis yang punya materi (menggunakan resolveMateriId)
-        $materiIds = $allPublishedSettings->map(fn ($s) => $this->resolveMateriId($s))->filter()->unique();
+        $quizIds = $allPublishedSettings->pluck('id');
 
-        // Ambil progress belajar siswa untuk materi-materi ini
-        $progresAll = ProgressBelajar::where('user_id', $user->id)
+        // Hanya riwayat kuis yang membuktikan kuis benar-benar pernah dikerjakan.
+        $riwayatKuis = RiwayatNilai::where('user_id', $user->id)
             ->where('user_type', $userType)
-            ->whereIn('materi_id', $materiIds)
-            ->get();
+            ->whereIn('kuis_settings_id', $quizIds)
+            ->where('jenis', 'kuis')
+            ->get(['kuis_settings_id', 'nilai']);
+        $nilaiKuisAll = $riwayatKuis
+            ->groupBy('kuis_settings_id')
+            ->map(fn ($attempts) => $attempts->max('nilai'));
 
-        // Hitung kuis yang sudah selesai (ada nilai_kuis atau status selesai)
-        $tuntasKuis = $progresAll->filter(fn ($p) => $p->nilai_kuis !== null || $p->status_selesai || $p->status === 'selesai')->count();
-
-        // Rata-rata skor kuis
-        $nilaiKuisAll = $progresAll->pluck('nilai_kuis')->filter(fn ($v) => $v !== null);
+        $tuntasKuis = $nilaiKuisAll->count();
         $skorRerata = $nilaiKuisAll->count() > 0 ? round($nilaiKuisAll->avg(), 1) : 0;
 
         // Hitung hari streak dari riwayat_nilai (jenis = kuis)
@@ -153,16 +154,14 @@ class KuisApiController extends Controller
             }
         }
 
-        // Daftar guru yang punya materi atau kuis published
-        $guruIdsFromSettings = KuisSettings::where('status', 'published')->pluck('guru_id');
-        $guruIdsFromMateri = MateriBelajar::where('published', true)->pluck('guru_id');
-        $guruIds = $guruIdsFromSettings->merge($guruIdsFromMateri)->unique()->filter();
-
-        $guruList = Guru::whereIn('id', $guruIds)->get()->map(fn ($g) => [
-            'id'   => $g->id,
-            'name' => $g->name,
-            'mata_pelajaran' => $g->mata_pelajaran,
-        ]);
+        // Rekap menampilkan semua akun guru, termasuk yang belum memiliki materi atau kuis.
+        $guruList = Guru::where('role', 'teacher')
+            ->get()
+            ->map(fn ($g) => [
+                'id'   => $g->id,
+                'name' => $g->name,
+                'mata_pelajaran' => $g->mata_pelajaran,
+            ]);
 
         return response()->json([
             'success' => true,
@@ -176,18 +175,9 @@ class KuisApiController extends Controller
         ]);
     }
 
-    public function show(Request $request, $identifier)
+    public function show($identifier)
     {
-        $settings = KuisSettings::where('status', 'published')
-            ->where(function ($q) use ($identifier) {
-                if (is_numeric($identifier)) {
-                    $q->where('id', (int) $identifier)
-                      ->orWhere('materi_id', (int) $identifier);
-                } else {
-                    $q->where('id_kuis', $identifier);
-                }
-            })
-            ->first();
+        $settings = $this->findPublishedSettings($identifier);
 
         if (! $settings) {
             return response()->json([
@@ -196,7 +186,8 @@ class KuisApiController extends Controller
             ], 404);
         }
 
-        $soalList = KuisTik::where(function ($q) use ($settings) {
+        /** @var \Illuminate\Database\Eloquent\Collection<int, KuisTik> $soalRecords */
+        $soalRecords = KuisTik::where(function ($q) use ($settings) {
             $q->where('kuis_settings_id', $settings->id);
             if ($settings->materi_id) {
                 $q->orWhere(function ($q2) use ($settings) {
@@ -206,8 +197,9 @@ class KuisApiController extends Controller
         })
         ->with('attachments')
         ->orderBy('urutan')
-        ->get()
-        ->map(fn ($s) => $this->formatSoal($s));
+        ->get();
+        $soalList = $soalRecords
+            ->map(fn (KuisTik $s) => $this->formatSoal($s));
 
         return response()->json([
             'success' => true,
@@ -223,18 +215,46 @@ class KuisApiController extends Controller
         ]);
     }
 
-    public function submit(Request $request, $identifier)
+    public function image(Attachment $attachment)
     {
-        $settings = KuisSettings::where('status', 'published')
-            ->where(function ($q) use ($identifier) {
-                if (is_numeric($identifier)) {
-                    $q->where('id', (int) $identifier)
-                      ->orWhere('materi_id', (int) $identifier);
-                } else {
-                    $q->where('id_kuis', $identifier);
+        if (! $attachment->isImage() || $attachment->attachable_type !== KuisTik::class) {
+            abort(404);
+        }
+
+        $soal = KuisTik::find($attachment->attachable_id);
+        if (! $soal) {
+            abort(404);
+        }
+
+        $published = KuisSettings::where('status', 'published')
+            ->where(function ($query) use ($soal) {
+                if ($soal->kuis_settings_id) {
+                    $query->where('id', $soal->kuis_settings_id);
+                }
+                if ($soal->materi_id) {
+                    $query->orWhere('materi_id', $soal->materi_id);
                 }
             })
-            ->first();
+            ->exists();
+
+        if (! $published) {
+            abort(404);
+        }
+
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk($attachment->disk);
+        if (! $disk->exists($attachment->path)) {
+            abort(404);
+        }
+
+        return $disk->response($attachment->path, $attachment->nama_file, [
+            'Access-Control-Allow-Origin' => '*',
+        ]);
+    }
+
+    public function submit(Request $request, $identifier)
+    {
+        $settings = $this->findPublishedSettings($identifier);
 
         if (! $settings) {
             return response()->json(['success' => false, 'message' => 'Kuis tidak ditemukan atau belum dipublish.'], 404);
@@ -309,25 +329,60 @@ class KuisApiController extends Controller
                 }
                 $validKunciSet = array_unique($validKunciSet);
 
-                // Periksa apakah jawaban siswa cocok dengan salah satu representasi kunci
-                foreach ($jawabanSiswaArr as $j) {
-                    $jStr = strtolower(trim((string)$j));
+                if ($soal->tipe === 'multiple_answer') {
+                    $toOptionIndexes = static function (array $values) use ($opsi): ?array {
+                        $indexes = [];
+                        foreach ($values as $value) {
+                            $normalized = strtolower(trim((string) $value));
+                            $matchedIndex = null;
+                            foreach ($opsi as $index => $option) {
+                                if (
+                                    $normalized === strtolower(trim((string) $option))
+                                    || $normalized === strtolower(chr(65 + $index))
+                                    || $normalized === (string) $index
+                                ) {
+                                    $matchedIndex = $index;
+                                    break;
+                                }
+                            }
+                            if ($matchedIndex === null) {
+                                return null;
+                            }
+                            $indexes[] = $matchedIndex;
+                        }
 
-                    // Jika siswa mengirim huruf (misal 'A'), cari juga teks opsi di posisi index tersebut
-                    if (strlen($jStr) === 1 && ctype_alpha($jStr)) {
-                        $letterIdx = ord($jStr) - ord('a');
-                        if (isset($opsi[$letterIdx])) {
-                            $optAtLetter = strtolower(trim((string)$opsi[$letterIdx]));
-                            if (in_array($optAtLetter, $validKunciSet)) {
-                                $benar = true;
-                                break;
+                        $indexes = array_values(array_unique($indexes));
+                        sort($indexes);
+
+                        return $indexes;
+                    };
+
+                    $selectedIndexes = $toOptionIndexes($jawabanSiswaArr);
+                    $correctIndexes = $toOptionIndexes($kunciArr);
+                    $benar = $correctIndexes !== null
+                        && $correctIndexes !== []
+                        && $selectedIndexes === $correctIndexes;
+                } else {
+                    // Periksa apakah jawaban siswa cocok dengan salah satu representasi kunci
+                    foreach ($jawabanSiswaArr as $j) {
+                        $jStr = strtolower(trim((string)$j));
+
+                        // Jika siswa mengirim huruf (misal 'A'), cari juga teks opsi di posisi index tersebut
+                        if (strlen($jStr) === 1 && ctype_alpha($jStr)) {
+                            $letterIdx = ord($jStr) - ord('a');
+                            if (isset($opsi[$letterIdx])) {
+                                $optAtLetter = strtolower(trim((string)$opsi[$letterIdx]));
+                                if (in_array($optAtLetter, $validKunciSet)) {
+                                    $benar = true;
+                                    break;
+                                }
                             }
                         }
-                    }
 
-                    if (in_array($jStr, $validKunciSet)) {
-                        $benar = true;
-                        break;
+                        if (in_array($jStr, $validKunciSet)) {
+                            $benar = true;
+                            break;
+                        }
                     }
                 }
 
@@ -349,13 +404,13 @@ class KuisApiController extends Controller
         $user = $request->user();
         if ($user) {
             $userType = get_class($user);
-            DB::transaction(function () use ($user, $userType, $settings, $nilaiAkhir, $lulus, $persentase) {
+            DB::transaction(function () use ($user, $userType, $settings, $nilaiAkhir) {
                 $materiId = $this->resolveMateriId($settings);
 
                 if ($materiId) {
                     $jumlahRiwayat = RiwayatNilai::where('user_id', $user->id)
                         ->where('user_type', $userType)
-                        ->where('materi_id', $materiId)
+                        ->where('kuis_settings_id', $settings->id)
                         ->where('jenis', 'kuis')
                         ->count();
 
@@ -364,27 +419,34 @@ class KuisApiController extends Controller
                         'user_id' => $user->id,
                         'user_type' => $userType,
                         'materi_id' => $materiId,
+                        'kuis_settings_id' => $settings->id,
                         'jenis' => 'kuis',
                         'nilai' => $nilaiAkhir,
                         'percobaan_ke' => $jumlahRiwayat + 1,
                     ]);
 
-                    // Cek apakah sudah ada progress sebelumnya (pengerjaan pertama)
+                    $nilaiTerbaik = RiwayatNilai::where('user_id', $user->id)
+                        ->where('user_type', $userType)
+                        ->where('kuis_settings_id', $settings->id)
+                        ->where('jenis', 'kuis')
+                        ->max('nilai');
+                    $lulusTerbaik = $nilaiTerbaik >= $settings->kkm;
+
                     $existingProgress = ProgressBelajar::where('user_id', $user->id)
                         ->where('user_type', $userType)
                         ->where('materi_id', $materiId)
                         ->first();
 
-                    if ($existingProgress && $existingProgress->nilai_kuis !== null) {
-                        // Sudah pernah dikerjakan: nilai awal TIDAK diubah,
-                        // tetapi status_selesai diperbarui jika lulus
+                    if ($existingProgress) {
                         $existingProgress->update([
+                            'nilai_kuis' => $nilaiTerbaik,
+                            'nilai_akhir' => $nilaiTerbaik,
+                            'persentase_selesai' => $nilaiTerbaik,
                             'status' => 'selesai',
-                            'status_selesai' => (bool) ($existingProgress->status_selesai || $lulus),
+                            'status_selesai' => (bool) ($existingProgress->status_selesai || $lulusTerbaik),
                             'selesai_belajar' => now(),
                         ]);
                     } else {
-                        // Pengerjaan pertama kali: simpan nilai awal
                         ProgressBelajar::updateOrCreate(
                             [
                                 'user_id' => $user->id,
@@ -392,10 +454,10 @@ class KuisApiController extends Controller
                                 'materi_id' => $materiId,
                             ],
                             [
-                                'nilai_kuis' => $nilaiAkhir,
-                                'nilai_akhir' => $nilaiAkhir,
-                                'status_selesai' => $lulus,
-                                'persentase_selesai' => $persentase,
+                                'nilai_kuis' => $nilaiTerbaik,
+                                'nilai_akhir' => $nilaiTerbaik,
+                                'status_selesai' => $lulusTerbaik,
+                                'persentase_selesai' => $nilaiTerbaik,
                                 'status' => 'selesai',
                                 'selesai_belajar' => now(),
                             ]
@@ -423,11 +485,35 @@ class KuisApiController extends Controller
     {
         $opsi = $soal->opsi_jawaban ?? [];
         $penj = $soal->penjelasan_opsi ?? [];
+        $gambarOpsi = [];
+        $gambarPertanyaan = [];
+        foreach ($soal->attachments as $attachment) {
+            if (! $attachment->isImage()) {
+                continue;
+            }
+
+            if (preg_match('/^opsi-([A-E])-/i', $attachment->nama_file, $matches)) {
+                $gambarOpsi[strtoupper($matches[1])] = $this->quizImageUrl($attachment);
+            } else {
+                $gambarPertanyaan[] = $this->quizImageUrl($attachment);
+            }
+        }
+
+        if ($gambarOpsi !== []) {
+            $lastImageIndex = max(array_map(
+                static fn ($letter) => ord($letter) - ord('A'),
+                array_keys($gambarOpsi)
+            ));
+            while (count($opsi) <= $lastImageIndex) {
+                $opsi[] = '';
+            }
+        }
+
         $rawKunci = $soal->kunci_jawaban;
         $kunciArr = is_array($rawKunci) ? $rawKunci : [$rawKunci];
 
-        // Cari index opsi yang benar berdasarkan kunci_jawaban
-        $correctIndex = 0;
+        // Cari semua index opsi yang benar berdasarkan kunci_jawaban
+        $correctIndices = [];
         foreach ($opsi as $idx => $optText) {
             $optStr = strtolower(trim((string)$optText));
             $letterStr = strtolower(chr(65 + $idx)); // 'a', 'b', 'c', ...
@@ -436,11 +522,13 @@ class KuisApiController extends Controller
             foreach ($kunciArr as $k) {
                 $kStr = strtolower(trim((string)$k));
                 if ($kStr === $optStr || $kStr === $letterStr || $kStr === $idxStr) {
-                    $correctIndex = $idx;
-                    break 2;
+                    $correctIndices[] = $idx;
+                    break;
                 }
             }
         }
+        $correctIndices = array_values(array_unique($correctIndices));
+        $correctIndex = $correctIndices[0] ?? 0;
 
         // Ambil penjelasan yang sesuai (jika guru mengisi penjelasan)
         $penjelasan = null;
@@ -448,20 +536,45 @@ class KuisApiController extends Controller
             $penjelasan = trim((string)$penj[$correctIndex]);
         }
 
-        $opsiDenganPenj = collect($opsi)->map(fn ($o, $i) => [
-            'teks' => $o,
-            'penjelasan' => $penj[$i] ?? null,
-        ])->values()->toArray();
+        $opsiDenganPenj = collect($opsi)->map(function ($o, $i) use ($penj, $gambarOpsi) {
+            $letter = chr(65 + $i);
+
+            return [
+                'teks' => $o,
+                'penjelasan' => $penj[$i] ?? null,
+                'gambar' => $gambarOpsi[$letter] ?? null,
+            ];
+        })->values()->toArray();
 
         return [
             'id' => $soal->id,
             'tipe' => $soal->tipe,
             'pertanyaan' => $soal->pertanyaan,
+            'gambar_pertanyaan' => $gambarPertanyaan,
             'poin' => $soal->poin,
+            'waktu' => $soal->waktu,
             'correct_index' => $correctIndex,
+            'correct_indices' => $correctIndices,
             'penjelasan' => $penjelasan,
             'opsi' => $opsiDenganPenj,
         ];
+    }
+
+    private function quizImageUrl(Attachment $attachment): string
+    {
+        return '/api/kuis/gambar/'.$attachment->id;
+    }
+
+    private function findPublishedSettings($identifier): ?KuisSettings
+    {
+        $query = KuisSettings::where('status', 'published');
+
+        if (! is_numeric($identifier)) {
+            return $query->where('id_kuis', $identifier)->first();
+        }
+
+        return (clone $query)->whereKey((int) $identifier)->first()
+            ?? $query->where('materi_id', (int) $identifier)->first();
     }
 
     /**

@@ -37,9 +37,16 @@ Route::prefix('auth')->middleware('throttle:60,1')->group(function () {
 Route::prefix('student')->middleware('throttle:60,1')->group(function () {
     Route::post('/auth/register', [StudentAuthController::class, 'register'])->name('api.student.auth.register');
     Route::post('/auth/login', [StudentAuthController::class, 'login'])->name('api.student.auth.login');
+    Route::post('/auth/google', [StudentAuthController::class, 'googleLogin'])->name('api.student.auth.google');
     Route::post('/auth/forgot-password', [AuthApiController::class, 'forgotPassword'])->name('api.student.auth.forgot-password');
     Route::post('/auth/verify-otp', [AuthApiController::class, 'verifyOtp'])->name('api.student.auth.verify-otp');
     Route::post('/auth/reset-password', [AuthApiController::class, 'resetPassword'])->name('api.student.auth.reset-password');
+});
+
+// ── GURU AUTH: akun yang dibuat Super Admin (tabel gurus) ─────────────────
+Route::prefix('guru')->middleware('throttle:60,1')->group(function () {
+    Route::post('/auth/login', [AuthApiController::class, 'guruLogin'])
+        ->name('api.guru.auth.login');
 });
 
 Route::prefix('student')->middleware('api.auth')->group(function () {
@@ -53,6 +60,10 @@ Route::prefix('student')->middleware('api.auth')->group(function () {
 });
 
 // ── PROTECTED: butuh token (semua role) ───────────────────────────────────
+Route::get('/kuis/gambar/{attachment}', [KuisApiController::class, 'image'])
+    ->whereNumber('attachment')
+    ->name('api.kuis.image');
+
 Route::middleware('api.auth')->group(function () {
 
     // Auth utilities

@@ -123,6 +123,7 @@ function toggleOpsiKunci(huruf) {
 function toggleWaktuField(enabled) {
     const waktuInput = document.getElementById('f-waktu');
     if (enabled) {
+        if (Number(waktuInput.value) <= 0) waktuInput.value = 30;
         waktuInput.disabled = false;
         waktuInput.classList.remove('opacity-50', 'cursor-not-allowed');
     } else {
@@ -161,19 +162,14 @@ function loadSoalToForm(id) {
     if (disp) { disp.textContent = soal.id_soal; }
     document.getElementById('f-pertanyaan').value  = soal.pertanyaan;
     document.getElementById('f-poin').value        = soal.poin;
-    const waktu = soal.waktu || 30;
-    document.getElementById('f-waktu').value       = waktu;
+    const waktuAktif = Number(soal.waktu) > 0;
+    document.getElementById('f-waktu').value       = waktuAktif ? soal.waktu : 30;
     const waktuAktifCheckbox = document.getElementById('f-waktu-aktif');
     const waktuInput = document.getElementById('f-waktu');
-    if (waktu === 0) {
-        waktuAktifCheckbox.checked = false;
-        waktuInput.disabled = true;
-        waktuInput.classList.add('opacity-50', 'cursor-not-allowed');
-    } else {
-        waktuAktifCheckbox.checked = true;
-        waktuInput.disabled = false;
-        waktuInput.classList.remove('opacity-50', 'cursor-not-allowed');
-    }
+    waktuAktifCheckbox.checked = waktuAktif;
+    waktuInput.disabled = !waktuAktif;
+    waktuInput.classList.toggle('opacity-50', !waktuAktif);
+    waktuInput.classList.toggle('cursor-not-allowed', !waktuAktif);
     document.getElementById('btn-hapus').classList.remove('hidden');
     document.getElementById('btn-hapus').classList.add('flex');
 
@@ -252,14 +248,29 @@ function handleSimpan(e) {
     let opsi = null, penj = null, kunci = [''];
 
     if (tipe !== 'essay') {
-        opsi = ['a', 'b', 'c', 'd', 'e'].map(h => document.getElementById(`opsi-${h}`)?.value.trim()).filter(v => v !== undefined && v !== null && v !== "");
-        penj = ['a', 'b', 'c', 'd', 'e'].map(h => document.getElementById(`penj-${h}`)?.value.trim() || "");
+        const opsiByHuruf = ['a', 'b', 'c', 'd', 'e'].map(h => ({
+            huruf: h.toUpperCase(),
+            teks: document.getElementById(`opsi-${h}`)?.value.trim() || '',
+            penjelasan: document.getElementById(`penj-${h}`)?.value.trim() || '',
+            hasImage: Boolean(_opsiPendingImages[h] || _opsiSavedImages[h]),
+            isSelected: document.getElementById(`tile-${h}`)?.classList.contains('border-tertiary') || false,
+        }));
+        const opsiAktif = opsiByHuruf.filter(o => o.teks !== '' || o.hasImage);
+        const opsiTerpilih = opsiByHuruf.filter(o => o.isSelected);
 
-        const kunciRaw = document.getElementById('f-kunci').value;
-        try { kunci = JSON.parse(kunciRaw); } catch (_) { kunci = kunciRaw ? [kunciRaw] : []; }
+        if (!opsiTerpilih.length) { showToast('Pilih minimal satu jawaban benar', 'error'); return; }
+        if (opsiAktif.length < 2) { showToast('Isi atau tambahkan gambar pada minimal 2 opsi jawaban', 'error'); return; }
+        if (opsiTerpilih.some(o => !opsiAktif.includes(o))) {
+            showToast('Opsi yang ditandai benar harus berisi teks atau gambar', 'error');
+            return;
+        }
 
-        if (!kunci.length)  { showToast('Pilih minimal satu jawaban benar', 'error'); return; }
-        if (opsi.length < 2) { showToast('Isi minimal 2 opsi jawaban', 'error'); return; }
+        opsi = opsiAktif.map(o => o.teks);
+        penj = opsiAktif.map(o => o.penjelasan);
+        kunci = opsiTerpilih.map(o => {
+            const index = opsiAktif.indexOf(o);
+            return o.teks || String.fromCharCode(65 + index);
+        });
         
         // Validasi poin maksimal 100
         const poin = parseInt(document.getElementById('f-poin').value);
@@ -268,11 +279,6 @@ function handleSimpan(e) {
             return;
         }
 
-        const hurufIdx = { A: 0, B: 1, C: 2, D: 3, E: 4 };
-        kunci = kunci.map(k => {
-            const idx = hurufIdx[k];
-            return (idx !== undefined && opsi[idx] !== undefined) ? opsi[idx] : k;
-        });
     } else {
         const panduan = document.getElementById('f-essay-panduan').value.trim();
         kunci = panduan ? [panduan] : [''];
@@ -311,7 +317,7 @@ function handleSimpan(e) {
             if (data.success) {
                 showToast(isEdit ? 'Soal diperbarui' : 'Soal disimpan: ' + data.data.id_soal);
                 if (_soalPendingFiles.length)                                { await uploadSoalAttachments(data.data.id); }
-                if (['a', 'b', 'c', 'd'].some(h => _opsiPendingImages[h])) { await uploadOpsiImages(data.data.id); }
+                if (['a', 'b', 'c', 'd', 'e'].some(h => _opsiPendingImages[h])) { await uploadOpsiImages(data.data.id); }
                 updateSoalData(data.data, isEdit);
                 if (!isEdit) {
                     const disp = document.getElementById('f-id-soal-display');
@@ -355,7 +361,7 @@ function updateSoalData(soal, isEdit) {
             });
 
             if (timerBadge) {
-                const waktuText = soal.waktu ? `${soal.waktu}s` : '-';
+                const waktuText = Number(soal.waktu) > 0 ? `${soal.waktu}s` : 'Nonaktif';
                 timerBadge.innerHTML = `<span class="material-symbols-outlined text-[12px]">timer</span> ${waktuText}`;
             }
             // Update poin badge
@@ -387,7 +393,7 @@ function updateSoalData(soal, isEdit) {
                 <div class="flex items-center gap-space-md">
                     <span class="font-label-badge text-label-badge text-on-surface-variant flex items-center gap-space-2xs">
                         <span class="material-symbols-outlined text-[12px]">timer</span>
-                        ${soal.waktu || 30}s
+                        ${Number(soal.waktu) > 0 ? `${soal.waktu}s` : 'Nonaktif'}
                     </span>
                     <span class="font-label-badge text-label-badge text-on-surface-variant">${soal.poin} poin</span>
                 </div>
@@ -710,15 +716,28 @@ function removeOpsiImage(huruf) {
 }
 
 async function uploadOpsiImages(soalId) {
+    const populatedOptions = ['a', 'b', 'c', 'd', 'e'].filter(h =>
+        document.getElementById(`opsi-${h}`)?.value.trim() ||
+        _opsiPendingImages[h] ||
+        _opsiSavedImages[h]
+    );
     for (const huruf of ['a', 'b', 'c', 'd', 'e']) {
         const file = _opsiPendingImages[huruf];
         if (!file) { continue; }
         const ext     = file.name.split('.').pop();
-        const renamed = new File([file], `opsi-${huruf.toUpperCase()}-${Date.now()}.${ext}`, { type: file.type });
+        const optionIndex = populatedOptions.indexOf(huruf);
+        const optionLetter = optionIndex >= 0
+            ? String.fromCharCode(65 + optionIndex)
+            : huruf.toUpperCase();
+        const renamed = new File([file], `opsi-${optionLetter}-${Date.now()}.${ext}`, { type: file.type });
         const fd = new FormData();
         fd.append('files[]', renamed);
         fd.append('_token', CSRF);
-        try { await fetch(`/api/attachment/soal/${soalId}`, { method: 'POST', body: fd }); } catch (_) {}
+        const response = await fetch(`/api/attachment/soal/${soalId}`, { method: 'POST', body: fd });
+        if (!response.ok) {
+            const result = await response.json().catch(() => ({}));
+            throw new Error(result.message || `Gagal mengunggah gambar opsi ${optionLetter}`);
+        }
         _opsiPendingImages[huruf] = null;
     }
 }
@@ -824,9 +843,12 @@ async function uploadSoalAttachments(soalId) {
     const fd = new FormData();
     _soalPendingFiles.forEach(f => fd.append('files[]', f));
     fd.append('_token', CSRF);
-    const res  = await fetch(`/api/attachment/soal/${soalId}`, { method: 'POST', body: fd });
-    const data = await res.json();
-    if (data.success) { renderSoalSavedAttachments(data.data); }
+    const response = await fetch(`/api/attachment/soal/${soalId}`, { method: 'POST', body: fd });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.success) {
+        throw new Error(data.message || 'Gagal mengunggah lampiran soal');
+    }
+    renderSoalSavedAttachments(data.data);
     _soalPendingFiles = [];
     renderSoalFilePreview();
 }

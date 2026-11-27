@@ -1,0 +1,14 @@
+$kind: http-request
+url: "{{baseUrl}}/lab/1/submit"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Authorization: Bearer {{token}}
+body:
+  type: text
+  content: |-
+    {
+        "kode": "<h1>Judul Halaman</h1>\n<p>Paragraf pertama yang belum ditutup</p>\n<p>Paragraf kedua</p>"
+    }
+order: 2000

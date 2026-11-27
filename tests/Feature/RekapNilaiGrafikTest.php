@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Guru;
+use App\Models\KuisSettings;
 use App\Models\MateriBelajar;
 use App\Models\RiwayatNilai;
+use App\Models\Student;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -40,6 +42,7 @@ class RekapNilaiGrafikTest extends TestCase
         // Simulate multiple submits
         RiwayatNilai::create([
             'user_id' => $user->id,
+            'user_type' => User::class,
             'materi_id' => $materi->id,
             'jenis' => 'kuis',
             'nilai' => 75,
@@ -48,6 +51,7 @@ class RekapNilaiGrafikTest extends TestCase
 
         RiwayatNilai::create([
             'user_id' => $user->id,
+            'user_type' => User::class,
             'materi_id' => $materi->id,
             'jenis' => 'kuis',
             'nilai' => 85,
@@ -66,8 +70,147 @@ class RekapNilaiGrafikTest extends TestCase
                     'labels',
                     'rata_rata_kelas',
                     'kkm',
-                    'kenaikan',
+                    'jumlah_siswa',
+                    'jumlah_siswa_per_minggu',
+                    'siswa_list',
                 ],
             ]);
+    }
+
+    public function test_selected_quiz_graph_uses_typed_students_and_only_that_quiz_scores(): void
+    {
+        $guru = Guru::create([
+            'name' => 'Guru Grafik',
+            'email' => 'guru-grafik@test.com',
+            'password' => 'password123',
+            'role' => 'teacher',
+            'sekolah' => 'SMA Test',
+            'active' => true,
+        ]);
+        $materi = MateriBelajar::create([
+            'id_materi' => 'MAT-GRAFIK-01',
+            'guru_id' => $guru->id,
+            'judul' => 'Materi Grafik',
+            'deskripsi' => 'Deskripsi',
+            'kategori' => 'HTML Dasar',
+            'level' => 'Pemula',
+            'konten' => '<p>Konten</p>',
+            'estimasi_waktu' => 30,
+            'tingkat_kesulitan' => 1,
+            'published' => true,
+        ]);
+        $selectedQuiz = KuisSettings::create([
+            'guru_id' => $guru->id,
+            'materi_id' => $materi->id,
+            'nama_kuis' => 'Kuis Terpilih',
+            'id_kuis' => 'GRAFIK-01',
+            'kkm' => 60,
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+        $otherQuiz = KuisSettings::create([
+            'guru_id' => $guru->id,
+            'materi_id' => $materi->id,
+            'nama_kuis' => 'Kuis Lain',
+            'id_kuis' => 'GRAFIK-02',
+            'kkm' => 90,
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+
+        $student = Student::create([
+            'name' => 'Siswa Baru',
+            'email' => 'student-grafik@test.com',
+            'password' => 'password123',
+            'active' => true,
+        ]);
+        $user = User::factory()->create([
+            'role' => 'siswa',
+            'active' => true,
+        ]);
+        $studentWithoutScore = Student::create([
+            'name' => 'Belum Mengerjakan',
+            'email' => 'student-empty@test.com',
+            'password' => 'password123',
+            'active' => true,
+        ]);
+
+        foreach ([60, 80] as $attempt => $score) {
+            RiwayatNilai::create([
+                'user_id' => $student->id,
+                'user_type' => Student::class,
+                'materi_id' => $materi->id,
+                'kuis_settings_id' => $selectedQuiz->id,
+                'jenis' => 'kuis',
+                'nilai' => $score,
+                'percobaan_ke' => $attempt + 1,
+            ]);
+        }
+        RiwayatNilai::create([
+            'user_id' => $user->id,
+            'user_type' => User::class,
+            'materi_id' => $materi->id,
+            'kuis_settings_id' => $selectedQuiz->id,
+            'jenis' => 'kuis',
+            'nilai' => 70,
+            'percobaan_ke' => 1,
+        ]);
+        RiwayatNilai::create([
+            'user_id' => $student->id,
+            'user_type' => Student::class,
+            'materi_id' => $materi->id,
+            'kuis_settings_id' => $otherQuiz->id,
+            'jenis' => 'kuis',
+            'nilai' => 100,
+            'percobaan_ke' => 1,
+        ]);
+
+        $response = $this->actingAs($guru, 'guru')
+            ->getJson('/api/rekap/grafik?kuis_id='.$selectedQuiz->id)
+            ->assertOk();
+
+        $data = $response->json('data');
+        $weekIndex = min(3, (int) floor((now()->day - 1) / 7));
+        $students = collect($data['siswa_list'])->keyBy('user_key');
+
+        $this->assertSame(3, $data['jumlah_siswa']);
+        $this->assertSame(2, $data['jumlah_siswa_per_minggu'][$weekIndex]);
+        $this->assertEquals(75, $data['rata_rata_kelas'][$weekIndex]);
+        $this->assertSame(80, $students[Student::class.':'.$student->id]['scores'][$weekIndex]);
+        $this->assertSame(70, $students[User::class.':'.$user->id]['scores'][$weekIndex]);
+        $this->assertNull($students[Student::class.':'.$studentWithoutScore->id]['scores'][$weekIndex]);
+        $this->assertSame(60, $data['kkm']);
+    }
+
+    public function test_dashboard_student_count_includes_active_accounts_from_both_student_tables(): void
+    {
+        $guru = Guru::create([
+            'name' => 'Guru Metrik',
+            'email' => 'guru-metrik@test.com',
+            'password' => 'password123',
+            'role' => 'teacher',
+            'sekolah' => 'SMA Test',
+            'active' => true,
+        ]);
+        Student::create([
+            'name' => 'Siswa Tabel Student',
+            'email' => 'student-count@test.com',
+            'password' => 'password123',
+            'active' => true,
+        ]);
+        User::factory()->create([
+            'role' => 'siswa',
+            'active' => true,
+        ]);
+
+        $this->actingAs($guru, 'guru')
+            ->getJson('/api/kelola-materi/metrics')
+            ->assertOk()
+            ->assertJsonPath('data.total_siswa', 2);
+
+        $this->get('/dashboard')
+            ->assertOk()
+            ->assertViewHas('totalSiswa', 2)
+            ->assertSee('Terdaftar');
     }
 }

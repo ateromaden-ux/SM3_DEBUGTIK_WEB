@@ -10,8 +10,7 @@ class SuperAdminController extends Controller
 {
     public function index()
     {
-        $gurus = Guru::all();
-        return view('admin.kelola-guru', compact('gurus'));
+        return redirect()->route('admin.dashboard');
     }
 
     public function store(Request $request)
@@ -25,7 +24,6 @@ class SuperAdminController extends Controller
         ]);
 
         Guru::create([
-            'nip' => 'G-' . substr(md5(time()), 0, 8),
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),

@@ -6,14 +6,13 @@ use App\Models\Guru;
 use App\Models\KuisSettings;
 use App\Models\MateriBelajar;
 use App\Models\ProgressBelajar;
-use App\Models\Student;
-use App\Models\User;
+use App\Services\StudentDirectoryService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(StudentDirectoryService $studentDirectory)
     {
         $guru = Auth::guard('guru')->user();
 
@@ -23,7 +22,7 @@ class DashboardController extends Controller
         $totalPenugasan = KuisSettings::where('status', 'published')
             ->whereHas('materi', fn ($q) => $q->where('guru_id', $guru->id))
             ->count();
-        $totalSiswa = Student::count() + User::count();
+        $totalSiswa = $studentDirectory->activeCount();
 
         // Nilai stats
         $rataRataNilaiKuis = ProgressBelajar::whereNotNull('nilai_kuis')->avg('nilai_kuis') ?? 0;
@@ -48,8 +47,7 @@ class DashboardController extends Controller
             'total_kuis' => KuisSettings::where('guru_id', $guru->id)
                 ->where('status', 'published')
                 ->count(),
-            'siswa_online' => 36, // TODO: track active students
-            'total_siswa' => User::count(),
+            'total_siswa' => $totalSiswa,
         ];
 
         // Materi IDs milik guru ini (termasuk materi yang terikat kuis guru ini)

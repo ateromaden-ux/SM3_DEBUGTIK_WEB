@@ -6,10 +6,40 @@
 let chartInstance = null;
 let currentGrafikData = null;
 
-async function loadGrafikData(kuisId = '') {
+function showChartMessage(title, description) {
     const emptyState = document.getElementById('chartEmptyState');
-    const canvas = document.getElementById('nilaiChart');
+    if (!emptyState) return;
 
+    hideTrendNotice();
+    const titleElement = document.getElementById('chartEmptyTitle');
+    const descriptionElement = document.getElementById('chartEmptyDescription');
+    if (titleElement) titleElement.textContent = title;
+    if (descriptionElement) descriptionElement.textContent = description;
+    emptyState.classList.remove('hidden');
+}
+
+function hideChartMessage() {
+    document.getElementById('chartEmptyState')?.classList.add('hidden');
+}
+
+function showTrendNotice(message) {
+    const notice = document.getElementById('chartTrendNotice');
+    if (!notice) return;
+    notice.textContent = message;
+    notice.classList.remove('hidden');
+}
+
+function hideTrendNotice() {
+    document.getElementById('chartTrendNotice')?.classList.add('hidden');
+}
+
+function destroyChart() {
+    if (!chartInstance) return;
+    chartInstance.destroy();
+    chartInstance = null;
+}
+
+async function loadGrafikData(kuisId = '') {
     if (!kuisId) {
         const kuisSelect = document.getElementById('kuisSelect') || document.getElementById('materiSelect');
         if (kuisSelect && kuisSelect.value) {
@@ -28,36 +58,55 @@ async function loadGrafikData(kuisId = '') {
 
         if (!res.ok) {
             console.warn('Gagal memuat data grafik:', res.status, res.statusText);
-            if (emptyState) emptyState.classList.remove('hidden');
-            if (chartInstance) {
-                chartInstance.destroy();
-                chartInstance = null;
-            }
+            destroyChart();
+            showChartMessage(
+                'Grafik tidak dapat dimuat',
+                'Muat ulang halaman atau coba pilih kuis lagi.'
+            );
             return;
         }
 
         const json = await res.json();
         if (!json.success || !json.data) {
-            if (emptyState) emptyState.classList.remove('hidden');
+            destroyChart();
+            showChartMessage(
+                'Data grafik tidak tersedia',
+                'Muat ulang halaman untuk mencoba kembali.'
+            );
             return;
         }
 
         currentGrafikData = json.data;
 
         // Populate dropdown siswa
-        updateSiswaDropdown(currentGrafikData.siswa_list || []);
+        updateSiswaDropdown(
+            currentGrafikData.siswa_list || [],
+            currentGrafikData.jumlah_siswa
+        );
 
         // Render / refresh grafik
         renderGrafikChart();
 
     } catch (err) {
         console.error('Error saat fetch rekap grafik:', err);
-        if (emptyState) emptyState.classList.remove('hidden');
+        destroyChart();
+        showChartMessage(
+            'Grafik tidak dapat dimuat',
+            'Periksa koneksi, lalu muat ulang halaman.'
+        );
     }
 }
 
-function updateSiswaDropdown(siswaList) {
+function updateSiswaDropdown(siswaList, jumlahSiswa) {
     const siswaSelect = document.getElementById('siswaSelect');
+    const siswaCount = document.getElementById('grafikJumlahSiswa');
+    const siswaLabel = document.querySelector('label[for="siswaSelect"]');
+    if (siswaCount) {
+        siswaCount.textContent = `${jumlahSiswa ?? siswaList.length} siswa terdaftar`;
+    }
+    if (siswaLabel) {
+        siswaLabel.textContent = `Siswa (${jumlahSiswa ?? siswaList.length}):`;
+    }
     if (!siswaSelect) return;
 
     const currentVal = siswaSelect.value;
@@ -65,12 +114,14 @@ function updateSiswaDropdown(siswaList) {
 
     siswaList.forEach(siswa => {
         const opt = document.createElement('option');
-        opt.value = siswa.user_id;
-        opt.textContent = siswa.nama;
+        opt.value = siswa.user_key;
+        opt.textContent = siswa.kelas
+            ? `${siswa.nama} · ${siswa.kelas}`
+            : siswa.nama;
         siswaSelect.appendChild(opt);
     });
 
-    if (siswaList.some(s => String(s.user_id) === String(currentVal))) {
+    if (siswaList.some(s => s.user_key === currentVal)) {
         siswaSelect.value = currentVal;
     } else {
         siswaSelect.value = 'all';
@@ -78,23 +129,50 @@ function updateSiswaDropdown(siswaList) {
 }
 
 function renderGrafikChart() {
-    const emptyState = document.getElementById('chartEmptyState');
     const canvas = document.getElementById('nilaiChart');
-    if (!canvas || typeof Chart === 'undefined') return;
+    if (!canvas) return;
 
-    if (!currentGrafikData || !currentGrafikData.labels || currentGrafikData.labels.length === 0) {
-        if (emptyState) emptyState.classList.remove('hidden');
-        if (chartInstance) {
-            chartInstance.destroy();
-            chartInstance = null;
-        }
+    if (typeof Chart === 'undefined') {
+        destroyChart();
+        showChartMessage(
+            'Grafik tidak dapat ditampilkan',
+            'Komponen grafik gagal dimuat. Muat ulang halaman untuk mencoba kembali.'
+        );
         return;
     }
 
-    if (emptyState) emptyState.classList.add('hidden');
+    if (!currentGrafikData || !currentGrafikData.labels) {
+        destroyChart();
+        showChartMessage(
+            'Data grafik tidak tersedia',
+            'Muat ulang halaman untuk mencoba kembali.'
+        );
+        return;
+    }
+
+    const scoreWeekCount = currentGrafikData.rata_rata_kelas?.filter(
+        score => score !== null && score !== undefined
+    ).length ?? 0;
+
+    if (scoreWeekCount > 0) {
+        hideChartMessage();
+        if (scoreWeekCount === 1) {
+            showTrendNotice(
+                'Nilai baru tercatat di satu minggu. Garis tren akan terbentuk setelah ada nilai dari minggu lain.'
+            );
+        } else {
+            hideTrendNotice();
+        }
+    } else {
+        hideTrendNotice();
+        showChartMessage(
+            'Belum ada nilai kuis bulan ini',
+            'Grafik akan terisi setelah siswa mengerjakan kuis.'
+        );
+    }
 
     const ctx = canvas.getContext('2d');
-    // Labels langsung dari backend (berisi "Minggu 1 (X Kuis)", dst.)
+    // Labels minggu dibuat di backend; jumlah kuis dan peserta tampil di tooltip.
     const labels = currentGrafikData.labels;
     const kkmVal = currentGrafikData.kkm || 70;
     const kkmLine = labels.map(() => kkmVal);
@@ -109,8 +187,8 @@ function renderGrafikChart() {
             tension: 0.25,
             fill: true,
             pointBackgroundColor: '#0284c7',
-            pointRadius: 5,
-            pointHoverRadius: 7,
+            pointRadius: scoreWeekCount === 1 ? 7 : 5,
+            pointHoverRadius: scoreWeekCount === 1 ? 9 : 7,
         },
         {
             label: `Batas KKM (${kkmVal})`,
@@ -129,7 +207,7 @@ function renderGrafikChart() {
     const selectedSiswaId = siswaSelect ? siswaSelect.value : 'all';
 
     if (selectedSiswaId !== 'all' && currentGrafikData.siswa_list) {
-        const siswa = currentGrafikData.siswa_list.find(s => String(s.user_id) === String(selectedSiswaId));
+        const siswa = currentGrafikData.siswa_list.find(s => s.user_key === selectedSiswaId);
         if (siswa) {
             datasets.unshift({
                 label: `Nilai: ${siswa.nama}`,
@@ -146,9 +224,7 @@ function renderGrafikChart() {
         }
     }
 
-    if (chartInstance) {
-        chartInstance.destroy();
-    }
+    destroyChart();
 
     chartInstance = new Chart(ctx, {
         type: 'line',
@@ -179,10 +255,14 @@ function renderGrafikChart() {
                         title: function (items) {
                             if (!items.length) return '';
                             const idx = items[0].dataIndex;
-                            const jumlah = currentGrafikData.jumlah_kuis ? currentGrafikData.jumlah_kuis[idx] : 0;
-                            return `${items[0].label} (${jumlah} Kuis Aktif)`;
+                            const jumlahKuis = currentGrafikData.jumlah_kuis?.[idx] ?? 0;
+                            const jumlahSiswa = currentGrafikData.jumlah_siswa_per_minggu?.[idx] ?? 0;
+                            return `${items[0].label} · ${jumlahKuis} kuis · ${jumlahSiswa} siswa mengerjakan`;
                         },
                         label: function (context) {
+                            if (context.parsed.y === null) {
+                                return ` ${context.dataset.label}: Belum mengerjakan`;
+                            }
                             return ` ${context.dataset.label}: ${context.parsed.y}`;
                         }
                     }

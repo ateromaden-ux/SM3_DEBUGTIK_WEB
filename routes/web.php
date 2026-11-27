@@ -34,6 +34,7 @@ Route::middleware(['superadmin'])->prefix('admin')->group(function () {
     Route::post('/tambah-guru', [AdminController::class, 'storeGuru'])->name('admin.store-guru');
     Route::put('/guru/{guru}/password', [AdminController::class, 'updatePassword'])->name('admin.guru.password');
     Route::get('/kelola-guru', [SuperAdminController::class, 'index'])->name('admin.guru.index');
+    Route::post('/kelola-guru', [SuperAdminController::class, 'store'])->name('admin.guru.store');
     Route::delete('/kelola-guru/{guru}', [SuperAdminController::class, 'destroy'])->name('admin.guru.destroy');
 });
 
@@ -41,6 +42,7 @@ Route::middleware('auth:guru')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/kelola-kuis', [KelolaKuisController::class, 'index'])->name('kelola-kuis');
     Route::post('/kelola-kuis', [KelolaKuisController::class, 'store'])->name('kelola-kuis.store');
+    Route::delete('/kelola-kuis/{settings}', [KelolaKuisController::class, 'destroy'])->name('kelola-kuis.destroy');
     Route::get('/rekap-nilai', [RekapNilaiController::class, 'index'])->name('rekap-nilai');
     Route::get('/rekap-nilai/export', [RekapNilaiController::class, 'export'])->name('rekap-nilai.export');
     // Redirect /kelola-materi to unified dashboard with tab

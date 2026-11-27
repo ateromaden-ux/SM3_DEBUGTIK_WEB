@@ -48,6 +48,43 @@
 					}
 				},
 				{
+					"name": "Guru Login (Akun dari Super Admin)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const response = pm.response.json();",
+									"pm.test('Login guru berhasil', function () {",
+									"    pm.response.to.have.status(200);",
+									"    pm.expect(response.success).to.eql(true);",
+									"});",
+									"if (response.success && response.data && response.data.token) {",
+									"    pm.environment.set('token', response.data.token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{ "key": "Accept", "value": "application/json" },
+							{ "key": "Content-Type", "value": "application/json" }
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"{{guruEmail}}\",\n    \"password\": \"{{guruPassword}}\"\n}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/guru/auth/login",
+							"host": ["{{baseUrl}}"],
+							"path": ["guru", "auth", "login"]
+						}
+					}
+				},
+				{
 					"name": "Get Current User (Me)",
 					"request": {
 						"method": "GET",

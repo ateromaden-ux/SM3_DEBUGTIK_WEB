@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID', '1089690190299-k5s28oh0v25vgeo1ekt4m63aecg059o7.apps.googleusercontent.com'),
+    ],
+
 ];

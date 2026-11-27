@@ -1,0 +1,19 @@
+$kind: http-request
+url: "{{baseUrl}}/kuis/1/submit"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+  Authorization: Bearer {{token}}
+body:
+  type: text
+  content: |-
+    {
+        "jawaban": [
+            {
+                "id_soal": 1,
+                "jawaban": ["<h1>"]
+            }
+        ]
+    }
+order: 2000

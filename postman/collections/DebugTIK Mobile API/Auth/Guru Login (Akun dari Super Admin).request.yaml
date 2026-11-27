@@ -1,0 +1,26 @@
+$kind: http-request
+url: "{{baseUrl}}/guru/auth/login"
+method: POST
+headers:
+  Accept: application/json
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+        "email": "{{guruEmail}}",
+        "password": "{{guruPassword}}"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      const response = pm.response.json();
+      pm.test('Login guru berhasil', function () {
+          pm.response.to.have.status(200);
+          pm.expect(response.success).to.eql(true);
+      });
+      if (response.success && response.data && response.data.token) {
+          pm.environment.set('token', response.data.token);
+      }
+    language: text/javascript
+order: 3000

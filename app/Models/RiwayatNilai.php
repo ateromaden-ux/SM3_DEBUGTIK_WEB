@@ -8,7 +8,15 @@ class RiwayatNilai extends Model
 {
     protected $table = 'riwayat_nilai';
 
-    protected $fillable = ['user_id', 'user_type', 'materi_id', 'jenis', 'nilai', 'percobaan_ke'];
+    protected $fillable = [
+        'user_id',
+        'user_type',
+        'materi_id',
+        'kuis_settings_id',
+        'jenis',
+        'nilai',
+        'percobaan_ke',
+    ];
 
     public function user()
     {
@@ -18,5 +26,10 @@ class RiwayatNilai extends Model
     public function materi()
     {
         return $this->belongsTo(MateriBelajar::class, 'materi_id');
+    }
+
+    public function kuisSettings()
+    {
+        return $this->belongsTo(KuisSettings::class, 'kuis_settings_id');
     }
 }

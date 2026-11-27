@@ -16,7 +16,7 @@ class KuisPlayer extends Component
 
     public $score = 0;
 
-    public $timer = 15;
+    public ?int $timer = null;
 
     public $isAnswered = false;
 
@@ -29,15 +29,15 @@ class KuisPlayer extends Component
         $this->materi = $materi;
         // Ambil soal dan acak (shuffle) agar pengalaman seperti game
         $this->questions = KuisTik::where('materi_id', $materi->id)->get()->shuffle();
-        // Set timer dari soal pertama
         if (count($this->questions) > 0) {
-            $this->timer = $this->questions[0]->waktu ?? 30;
+            $waktu = $this->questions[0]->waktu;
+            $this->timer = $waktu !== null && $waktu > 0 ? (int) $waktu : null;
         }
     }
 
     public function timerTick()
     {
-        if ($this->showResult || $this->isAnswered) {
+        if ($this->showResult || $this->isAnswered || $this->timer === null) {
             return;
         }
 
@@ -71,7 +71,8 @@ class KuisPlayer extends Component
             $this->currentIndex++;
             $this->isAnswered = false;
             $this->selected = null;
-            $this->timer = $this->questions[$this->currentIndex]->waktu ?? 30;
+            $waktu = $this->questions[$this->currentIndex]->waktu;
+            $this->timer = $waktu !== null && $waktu > 0 ? (int) $waktu : null;
         } else {
             $this->showResult = true;
         }

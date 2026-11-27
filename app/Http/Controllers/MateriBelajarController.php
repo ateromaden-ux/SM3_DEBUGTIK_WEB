@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateMateriRequest;
 use App\Models\Guru;
 use App\Models\KuisTik;
 use App\Models\MateriBelajar;
+use App\Services\StudentDirectoryService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -94,7 +95,7 @@ class MateriBelajarController extends Controller
     /**
      * GET /api/kelola-materi/metrics
      */
-    public function getMetrics()
+    public function getMetrics(StudentDirectoryService $studentDirectory)
     {
         $guru = $this->getGuru();
         $materis = MateriBelajar::where('guru_id', $guru->id)
@@ -107,7 +108,7 @@ class MateriBelajarController extends Controller
             'data' => [
                 'total_modul' => $materis->count(),
                 'total_kuis' => KuisTik::whereIn('materi_id', $ids)->count(),
-                'siswa_online' => 36,
+                'total_siswa' => $studentDirectory->activeCount(),
             ],
         ]);
     }

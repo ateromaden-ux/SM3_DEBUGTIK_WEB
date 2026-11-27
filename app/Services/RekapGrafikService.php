@@ -5,52 +5,64 @@ namespace App\Services;
 use App\Models\KuisSettings;
 use App\Models\MateriBelajar;
 use App\Models\RiwayatNilai;
-use App\Models\Student;
-use App\Models\User;
 
 class RekapGrafikService
 {
+    public function __construct(private StudentDirectoryService $studentDirectory)
+    {
+    }
+
     /**
-     * Mengambil data perkembangan nilai kuis per minggu (Minggu 1 - Minggu 4).
-     * Sumbu X menampilkan minggu serta jumlah kuis yang ada pada minggu tersebut.
+     * Mengambil perkembangan nilai kuis per minggu untuk satu guru.
      *
      * @param int|string $guruId
-     * @param int|string|null $kuisId 'all' atau ID kuis tertentu
-     * @return array
+     * @param int|string|null $kuisId ID kuis atau 'all'
+     * @param int|string|null $materiId Filter materi untuk kompatibilitas endpoint lama
      */
-    public function getGrafikData($guruId, $kuisId = null)
+    public function getGrafikData($guruId, $kuisId = null, $materiId = null): array
     {
-        // 1. Tentukan Kuis yang dipilih
-        $isSpecificKuis = $kuisId && $kuisId !== 'all';
+        $allKuis = KuisSettings::where('guru_id', $guruId)->get();
+        $ownedMateriIds = MateriBelajar::where('guru_id', $guruId)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id);
+
+        $hasMateriFilter = $materiId !== null && $materiId !== '';
+        $isAllKuis = ! $hasMateriFilter
+            && ($kuisId === null || $kuisId === '' || $kuisId === 'all');
         $selectedKuis = null;
-        $materiIds = collect();
+        $selectedMateriId = null;
+        $validScope = true;
+        $selectedSettings = $allKuis;
         $kkm = 70;
         $kuisJudul = 'Semua Kuis';
 
-        if ($isSpecificKuis) {
-            $selectedKuis = KuisSettings::where('guru_id', $guruId)->where('id', $kuisId)->first()
-                ?? KuisSettings::where('guru_id', $guruId)->where('materi_id', $kuisId)->first()
-                ?? KuisSettings::find($kuisId);
+        if ($hasMateriFilter) {
+            $selectedMateriId = (int) $materiId;
+            $validScope = $ownedMateriIds->contains($selectedMateriId);
+            $selectedSettings = $validScope
+                ? $allKuis->filter(fn ($kuis) => (int) $kuis->materi_id === $selectedMateriId)->values()
+                : collect();
+            $kuisJudul = $validScope ? 'Materi '.$selectedMateriId : 'Materi tidak ditemukan';
+        } elseif (! $isAllKuis) {
+            $selectedKuis = $allKuis->first(
+                fn ($kuis) => (int) $kuis->id === (int) $kuisId
+            );
+            $validScope = $selectedKuis !== null;
+            $selectedSettings = $selectedKuis ? collect([$selectedKuis]) : collect();
 
             if ($selectedKuis) {
-                $kuisJudul = $selectedKuis->nama_kuis;
+                $kuisJudul = $selectedKuis->nama_kuis ?? $selectedKuis->id_kuis;
                 $kkm = (int) ($selectedKuis->kkm ?? 70);
-                $mId = $selectedKuis->materi_id ?? MateriBelajar::where('guru_id', $guruId)->first()?->id ?? 5;
-                $materiIds = collect([(int) $mId]);
+            } else {
+                $kuisJudul = 'Kuis tidak ditemukan';
             }
         } else {
-            $allKuis = KuisSettings::where('guru_id', $guruId)->get();
-            if ($allKuis->isNotEmpty()) {
-                $kkm = (int) round($allKuis->avg('kkm') ?? 70);
-                $materiIds = $allKuis->map(function ($k) use ($guruId) {
-                    return (int) ($k->materi_id ?? MateriBelajar::where('guru_id', $guruId)->first()?->id ?? 5);
-                })->unique()->filter();
-            } else {
-                $materiIds = MateriBelajar::where('guru_id', $guruId)->pluck('id');
-            }
+            $kuisPublished = $selectedSettings->where('status', 'published');
+            $kkm = $kuisPublished->isNotEmpty()
+                ? (int) round($kuisPublished->avg('kkm'))
+                : 70;
         }
 
-        // 2. Definisi 4 rentang minggu dalam bulan berjalan
         $now = now();
         $startOfMonth = $now->copy()->startOfMonth();
         $endOfMonth = $now->copy()->endOfMonth();
@@ -78,77 +90,93 @@ class RekapGrafikService
             ],
         ];
 
-        // 3. Ambil daftar siswa untuk dropdown
-        $students = Student::all(['id', 'name']);
-        $users = User::where(function ($q) {
-            $q->where('role', 'siswa')
-                ->orWhere('role', 'student');
-        })->get(['id', 'name']);
-        $allStudents = $students->isNotEmpty() ? $students : $users;
+        $students = $this->studentDirectory->activeAccounts();
+        $studentsByKey = $students->keyBy('user_key');
+        $quizIds = $selectedSettings->pluck('id');
+        $legacyMateriIds = $isAllKuis
+            ? $ownedMateriIds
+            : ($selectedMateriId !== null
+                ? collect([$selectedMateriId])
+                : collect([(int) ($selectedKuis->materi_id ?? 0)])->filter());
 
-        // 4. Ambil semua RiwayatNilai kuis guru ini dalam bulan berjalan
-        $riwayatQuery = RiwayatNilai::where('jenis', 'kuis')
-            ->whereIn('materi_id', $materiIds)
-            ->whereBetween('created_at', [$startOfMonth->copy()->startOfDay(), $endOfMonth->copy()->endOfDay()])
-            ->with('user');
+        $riwayatBulanIni = collect();
+        if ($validScope && ($quizIds->isNotEmpty() || $legacyMateriIds->isNotEmpty())) {
+            $riwayatQuery = RiwayatNilai::where('jenis', 'kuis')
+                ->whereBetween('created_at', [
+                    $startOfMonth->copy()->startOfDay(),
+                    $endOfMonth->copy()->endOfDay(),
+                ])
+                ->where(function ($query) use ($quizIds, $legacyMateriIds) {
+                    if ($quizIds->isNotEmpty()) {
+                        $query->whereIn('kuis_settings_id', $quizIds);
+                    }
 
-        $riwayatBulanIni = $riwayatQuery->get();
+                    if ($legacyMateriIds->isNotEmpty()) {
+                        $legacyFilter = fn ($legacyQuery) => $legacyQuery
+                            ->whereNull('kuis_settings_id')
+                            ->whereIn('materi_id', $legacyMateriIds);
 
-        // 5. Hitung data per minggu (jumlah kuis & rata-rata nilai kelas)
+                        if ($quizIds->isNotEmpty()) {
+                            $query->orWhere($legacyFilter);
+                        } else {
+                            $query->where($legacyFilter);
+                        }
+                    }
+                });
+
+            $riwayatBulanIni = collect($riwayatQuery->get())
+                ->filter(fn ($item) => $studentsByKey->has($this->studentKey($item)))
+                ->values();
+        }
+
         $labels = [];
         $rataRataKelas = [];
         $jumlahKuisPerMinggu = [];
+        $jumlahSiswaPerMinggu = [];
 
         foreach ($weeks as $wNum => $w) {
-            // Hitung ada berapa kuis di minggu ini
-            if ($isSpecificKuis && $selectedKuis) {
-                $hasCreated = $selectedKuis->created_at >= $w['start'] && $selectedKuis->created_at <= $w['end'];
-                $hasAttempt = $riwayatBulanIni->whereBetween('created_at', [$w['start'], $w['end']])->isNotEmpty();
-                $countKuis = ($hasCreated || $hasAttempt) ? 1 : 0;
-            } else {
-                $kuisCreated = KuisSettings::where('guru_id', $guruId)
-                    ->whereBetween('created_at', [$w['start'], $w['end']])
-                    ->count();
-                $kuisAttempted = $riwayatBulanIni->whereBetween('created_at', [$w['start'], $w['end']])
-                    ->pluck('materi_id')
-                    ->unique()
-                    ->count();
-                $countKuis = max($kuisCreated, $kuisAttempted);
-            }
-
-            $jumlahKuisPerMinggu[] = $countKuis;
-            $labels[] = "Minggu {$wNum} ({$countKuis} Kuis)";
-
-            // Nilai rata-rata kelas di minggu ini (berdasarkan skor terbaik tiap siswa)
             $attemptsInWeek = $riwayatBulanIni->whereBetween('created_at', [$w['start'], $w['end']]);
-            if ($attemptsInWeek->isNotEmpty()) {
-                $bestPerStudent = $attemptsInWeek->groupBy(fn ($item) => ($item->user_type ?? '') . '_' . $item->user_id)
-                    ->map(fn ($items) => $items->max('nilai'));
-                $rataRataKelas[] = round($bestPerStudent->avg(), 1);
-            } else {
-                $rataRataKelas[] = 0;
-            }
+            $scoresByStudent = $attemptsInWeek
+                ->groupBy(fn ($item) => $this->studentKey($item))
+                ->map(fn ($attempts) => (int) $attempts->max('nilai'));
+
+            $quizKeys = $selectedSettings
+                ->filter(fn ($kuis) => $kuis->status === 'published'
+                    && $kuis->created_at >= $w['start']
+                    && $kuis->created_at <= $w['end'])
+                ->map(fn ($kuis) => 'kuis:'.$kuis->id)
+                ->toBase();
+
+            $attemptsInWeek->each(function ($attempt) use ($quizKeys) {
+                $quizKeys->push($attempt->kuis_settings_id
+                    ? 'kuis:'.$attempt->kuis_settings_id
+                    : 'materi:'.$attempt->materi_id);
+            });
+
+            $countKuis = $selectedKuis
+                ? (int) ($quizKeys->isNotEmpty())
+                : $quizKeys->unique()->count();
+            $jumlahKuisPerMinggu[] = $countKuis;
+            $labels[] = "Minggu {$wNum}";
+
+            $rataRataKelas[] = $scoresByStudent->isNotEmpty()
+                ? round($scoresByStudent->avg(), 1)
+                : null;
+            $jumlahSiswaPerMinggu[] = $scoresByStudent->count();
         }
 
-        // 6. Susun nilai per siswa per minggu
-        $siswaList = $allStudents->map(function ($s) use ($weeks, $riwayatBulanIni) {
-            $studentAttempts = $riwayatBulanIni->filter(fn ($item) => (int) $item->user_id === (int) $s->id);
-
+        $siswaList = $students->map(function (array $student) use ($weeks, $riwayatBulanIni) {
+            $studentAttempts = $riwayatBulanIni
+                ->filter(fn ($item) => $this->studentKey($item) === $student['user_key']);
             $scores = [];
             foreach ($weeks as $w) {
                 $attemptsInWeek = $studentAttempts->whereBetween('created_at', [$w['start'], $w['end']]);
-                if ($attemptsInWeek->isNotEmpty()) {
-                    $scores[] = (int) $attemptsInWeek->max('nilai');
-                } else {
-                    $scores[] = 0;
-                }
+                $scores[] = $attemptsInWeek->isNotEmpty()
+                    ? (int) $attemptsInWeek->max('nilai')
+                    : null;
             }
 
-            return [
-                'user_id' => $s->id,
-                'nama' => $s->name,
-                'scores' => $scores,
-            ];
+            return array_merge($student, ['scores' => $scores]);
         })->values();
 
         return [
@@ -157,8 +185,15 @@ class RekapGrafikService
             'labels' => $labels,
             'rata_rata_kelas' => $rataRataKelas,
             'jumlah_kuis' => $jumlahKuisPerMinggu,
+            'jumlah_siswa' => $students->count(),
+            'jumlah_siswa_per_minggu' => $jumlahSiswaPerMinggu,
             'kkm' => $kkm,
             'siswa_list' => $siswaList,
         ];
+    }
+
+    private function studentKey($nilai): string
+    {
+        return (string) $nilai->getAttribute('user_type').':'.(int) $nilai->getAttribute('user_id');
     }
 }

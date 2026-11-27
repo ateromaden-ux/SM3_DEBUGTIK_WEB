@@ -11,7 +11,7 @@ class Guru extends Authenticatable
     use HasFactory, Notifiable;
 
     protected $fillable = [
-        'name', 'email', 'password', 'role',
+        'name', 'email', 'password', 'role', 'nip',
         'sekolah', 'foto_profil', 'tahun_ajaran', 'semester',
         'mata_pelajaran', 'no_hp', 'active', 'last_login',
     ];

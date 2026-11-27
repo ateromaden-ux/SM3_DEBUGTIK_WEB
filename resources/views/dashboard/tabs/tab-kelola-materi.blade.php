@@ -41,8 +41,8 @@
                     </div>
                 </div>
                 <div class="flex items-baseline gap-space-2xs">
-                    <span class="font-headline-xl text-headline-xl font-bold text-on-surface">{{ $metrics['siswa_online'] ?? 0 }}</span>
-                    <span class="font-body-sm text-body-sm text-tertiary font-semibold">Online</span>
+                    <span class="font-headline-xl text-headline-xl font-bold text-on-surface">{{ $metrics['total_siswa'] ?? 0 }}</span>
+                    <span class="font-body-sm text-body-sm text-tertiary font-semibold">Terdaftar</span>
                 </div>
             </div>
         </div>

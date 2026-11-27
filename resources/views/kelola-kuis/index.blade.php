@@ -110,6 +110,12 @@
             {{ session('success') }}
         </div>
         @endif
+        @if(session('warning'))
+        <div class="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl bg-error/10 border border-error/20 text-error font-body-sm text-body-sm font-semibold">
+            <span class="material-symbols-outlined text-[18px]">warning</span>
+            {{ session('warning') }}
+        </div>
+        @endif
 
         {{-- ── FORM BUAT KUIS BARU ── --}}
         <div id="form-buat-kuis" class="hidden bg-surface-container-lowest rounded-2xl shadow-sm overflow-hidden border-2 border-secondary/20">
@@ -238,8 +244,9 @@
                     $isPublished = $kuis->isPublished();
                     $isDraft     = $kuis->isDraft();
                 @endphp
-                <a href="{{ route('kuis.page', $kuis->id) }}"
-                   class="group flex items-center gap-space-md px-space-lg py-space-md hover:bg-surface-container-low transition-colors">
+                <div class="group flex items-center gap-space-md px-space-lg py-space-md hover:bg-surface-container-low transition-colors">
+                    <a href="{{ route('kuis.page', $kuis->id) }}"
+                       class="flex flex-1 min-w-0 items-center gap-space-md">
 
                     {{-- Ikon --}}
                     <div class="w-12 h-12 rounded-2xl bg-secondary/10 flex items-center justify-center flex-shrink-0">
@@ -286,12 +293,27 @@
                         </div>
                     </div>
 
-                    {{-- Panah --}}
+                    {{-- Aksi kelola soal --}}
                     <div class="flex items-center gap-space-sm flex-shrink-0">
                         <span class="font-body-sm text-body-sm text-secondary opacity-0 group-hover:opacity-100 transition-opacity">Kelola Soal</span>
                         <span class="material-symbols-outlined text-outline text-[20px] group-hover:text-secondary transition-colors">chevron_right</span>
                     </div>
-                </a>
+                    </a>
+
+                    <form action="{{ route('kelola-kuis.destroy', $kuis->id) }}" method="POST"
+                          data-confirm="Hapus kuis {{ $kuis->nama_kuis ?? $kuis->id_kuis }} beserta semua soalnya? Tindakan ini tidak dapat dibatalkan."
+                          onsubmit="return confirm(this.dataset.confirm)">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit"
+                                aria-label="Hapus kuis {{ $kuis->nama_kuis ?? $kuis->id_kuis }}"
+                                title="Hapus kuis"
+                                class="flex items-center gap-space-2xs px-space-sm py-space-xs rounded-lg text-error hover:bg-error/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-error transition-colors">
+                            <span class="material-symbols-outlined text-[18px]">delete</span>
+                            <span class="font-body-sm text-body-sm font-semibold">Hapus</span>
+                        </button>
+                    </form>
+                </div>
                 @endforeach
             </div>
             @endif
