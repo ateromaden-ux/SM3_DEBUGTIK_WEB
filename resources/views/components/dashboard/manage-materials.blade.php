@@ -1,53 +1,56 @@
 {{--
-    Komponen: Kelola Materi — ditampilkan di tab Dasbor Utama.
+    Komponen: Kelola Materi (Dasbor Utama) — Crisp Light Linear-Style
     Variabel: $materiList (Collection MateriBelajar)
 --}}
 <div class="xl:col-span-5">
-    <div class="bg-surface-container-lowest rounded-2xl shadow-sm overflow-hidden">
+    <div class="bg-white rounded-xl border border-zinc-200/80 overflow-hidden">
 
         {{-- Header --}}
-        <div class="bg-surface-container-low px-space-lg py-space-md flex items-center justify-between border-b border-outline-variant/20">
-            <div class="flex items-center gap-space-xs">
-                <span class="material-symbols-outlined text-secondary text-[24px]">menu_book</span>
-                <h2 class="font-headline-md text-headline-md font-bold text-on-surface">Kelola Materi</h2>
+        <div class="px-5 py-3.5 flex items-center justify-between border-b border-zinc-200/70">
+            <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-zinc-700 text-[19px]">menu_book</span>
+                <h2 class="text-[15px] font-semibold tracking-tight text-zinc-900">Materi Terbaru</h2>
             </div>
-            <button onclick="toggleModal(true)"
-                class="flex items-center gap-space-2xs text-secondary font-body-sm text-body-sm font-semibold hover:underline transition-colors">
-                <span class="material-symbols-outlined text-[16px]">add_circle</span>
-                Tambah Materi
+            <button type="button" onclick="toggleModal(true)"
+                class="inline-flex items-center gap-1 text-[12.5px] font-medium text-blue-600 hover:text-blue-700 transition-colors">
+                <span class="material-symbols-outlined text-[16px]">add</span>
+                <span>Tambah</span>
             </button>
         </div>
 
         {{-- List materi --}}
-        <div class="divide-y divide-outline-variant/10">
+        <div class="divide-y divide-zinc-100">
             @forelse($materiList as $materi)
             @php
-                $colors  = ['primary','secondary','tertiary'];
-                $icons   = ['code','storage','terminal','dataset','menu_book'];
-                $color   = $colors[$loop->index % 3];
-                $icon    = $icons[$loop->index % 5];
+                $icons = ['code', 'css', 'javascript', 'terminal', 'dataset'];
+                $icon  = $icons[$loop->index % 5];
             @endphp
-            <div class="group flex items-center gap-space-sm px-space-lg py-space-md hover:bg-surface-container-low transition-colors cursor-pointer"
+            <div class="group flex items-center gap-3 px-5 py-3.5 hover:bg-zinc-50/80 transition-colors cursor-pointer"
                  onclick="switchTab('kelola-materi')">
 
                 {{-- Ikon materi --}}
-                <div class="w-10 h-10 rounded-xl bg-{{ $color }}/10 flex items-center justify-center flex-shrink-0">
-                    <span class="material-symbols-outlined text-{{ $color }} text-[20px]">{{ $icon }}</span>
+                <div class="w-9 h-9 rounded-lg bg-zinc-50 border border-zinc-200/80 group-hover:bg-white flex items-center justify-center shrink-0 transition-colors">
+                    <span class="material-symbols-outlined text-zinc-600 text-[18px]">{{ $icon }}</span>
                 </div>
 
                 {{-- Info materi --}}
                 <div class="flex flex-col flex-1 min-w-0">
-                    <span class="font-body-md text-body-md font-semibold text-on-surface truncate">{{ $materi->judul }}</span>
+                    <span class="text-[13.5px] font-semibold text-zinc-900 truncate group-hover:text-blue-600 transition-colors">
+                        {{ $materi->judul }}
+                    </span>
                     @if($materi->deskripsi)
-                    <span class="font-body-sm text-body-sm text-on-surface-variant mt-space-2xs line-clamp-1">{{ $materi->deskripsi }}</span>
+                    <span class="text-[12px] text-zinc-500 mt-0.5 line-clamp-1">{{ $materi->deskripsi }}</span>
                     @endif
-                    <div class="flex items-center gap-space-sm mt-space-xs flex-wrap">
-                        <span class="font-label-badge text-label-badge text-outline">{{ $materi->kategori }}</span>
+                    <div class="flex items-center gap-1.5 mt-1.5">
+                        <span class="font-code-inline text-[10.5px] px-1.5 py-0.2 rounded bg-zinc-100 text-zinc-600 border border-zinc-200/70">
+                            {{ $materi->kategori }}
+                        </span>
+                        <span class="font-code-inline text-[10.5px] text-zinc-400">• {{ $materi->level }}</span>
                     </div>
                 </div>
 
-                {{-- Tombol aksi --}}
-                <div class="flex items-center gap-space-xs flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                {{-- Tombol aksi hover --}}
+                <div class="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
                     <button type="button" title="Edit materi"
                         onclick="event.stopPropagation(); openEditorModal(
                             '{{ $materi->id }}',
@@ -57,35 +60,32 @@
                             '{{ $materi->level }}',
                             '{{ addslashes($materi->deskripsi ?? '') }}'
                         )"
-                        class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors">
-                        <span class="material-symbols-outlined text-[16px]">edit</span>
+                        class="w-7 h-7 rounded-md border border-zinc-200 bg-white flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition-colors">
+                        <span class="material-symbols-outlined text-[15px]">edit</span>
                     </button>
                     <button type="button" title="Hapus materi"
                         onclick="event.stopPropagation(); deleteMateri('{{ $materi->id }}')"
-                        class="w-8 h-8 rounded-lg bg-surface-container flex items-center justify-center text-on-surface-variant hover:bg-error-container hover:text-error transition-colors">
-                        <span class="material-symbols-outlined text-[16px]">delete</span>
+                        class="w-7 h-7 rounded-md border border-zinc-200 bg-white flex items-center justify-center text-zinc-500 hover:text-red-600 hover:border-red-200 transition-colors">
+                        <span class="material-symbols-outlined text-[15px]">delete</span>
                     </button>
                 </div>
 
-                <span class="material-symbols-outlined text-outline text-[18px] flex-shrink-0 group-hover:text-secondary transition-colors">chevron_right</span>
+                <span class="material-symbols-outlined text-zinc-300 text-[18px] shrink-0 group-hover:text-zinc-600 transition-colors">chevron_right</span>
             </div>
             @empty
-            <div class="flex flex-col items-center justify-center py-10 gap-space-sm text-center px-space-lg">
-                <span class="material-symbols-outlined text-outline text-[40px]">menu_book</span>
-                <p class="font-body-sm text-body-sm text-outline">Belum ada materi.<br>Klik "Tambah Materi" untuk mulai.</p>
-                <button onclick="toggleModal(true)"
-                    class="flex items-center gap-space-xs px-space-md py-space-sm rounded-xl bg-primary text-on-primary font-body-sm text-body-sm font-semibold hover:opacity-90 transition-opacity shadow-sm">
-                    <span class="material-symbols-outlined text-[16px]">add_circle</span>
-                    Tambah Materi Pertama
-                </button>
+            <div class="flex flex-col items-center justify-center py-10 gap-2.5 text-center px-5">
+                <div class="w-10 h-10 rounded-lg bg-zinc-50 border border-zinc-200/80 flex items-center justify-center text-zinc-400">
+                    <span class="material-symbols-outlined text-[20px]">menu_book</span>
+                </div>
+                <p class="text-[12.5px] text-zinc-500">Belum ada materi.<br>Klik "Tambah" untuk membuat modul baru.</p>
             </div>
             @endforelse
         </div>
 
         @if($materiList->count() > 0)
-        <div class="border-t border-outline-variant/10 px-space-lg py-space-sm">
-            <button onclick="switchTab('kelola-materi')"
-                class="w-full text-center font-body-sm text-body-sm text-secondary hover:underline font-semibold transition-colors py-space-xs">
+        <div class="border-t border-zinc-100 px-5 py-2.5 bg-zinc-50/40">
+            <button type="button" onclick="switchTab('kelola-materi')"
+                class="w-full text-center text-[12.5px] text-zinc-600 hover:text-zinc-900 font-medium transition-colors py-0.5">
                 Lihat Semua Materi →
             </button>
         </div>

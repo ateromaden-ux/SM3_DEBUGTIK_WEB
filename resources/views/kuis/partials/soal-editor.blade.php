@@ -1,30 +1,28 @@
 {{--
-Panel Kanan — Editor Soal (toolbar + form pertanyaan + opsi/essay + footer actions).
-Variabel: $materi
+    Panel Kanan — Editor Soal (Crisp Light Linear-Style)
 --}}
 
 {{-- ── Toolbar tipe soal ── --}}
 <div id="type-toolbar"
-    class="hidden flex-shrink-0 bg-surface-container-lowest border-b border-outline-variant/20 px-space-lg py-space-sm items-center gap-space-xs overflow-x-auto">
-    <span class="font-label-badge text-label-badge uppercase text-outline mr-space-xs whitespace-nowrap">Tipe
-        Soal:</span>
+    class="hidden shrink-0 bg-white border-b border-zinc-200/80 px-6 py-2.5 items-center gap-2 overflow-x-auto">
+    <span class="font-code-inline text-[11px] uppercase tracking-wider text-zinc-400 mr-1 whitespace-nowrap">Tipe Soal:</span>
     @foreach([
             ['pilihan_ganda', 'radio_button_checked', 'Pilihan Ganda'],
             ['multiple_answer', 'checklist', 'Multi Jawaban'],
             ['essay', 'edit_note', 'Essay'],
         ] as [$val, $icon, $label])
         <button type="button" onclick="setTipe('{{ $val }}')" data-tipe="{{ $val }}"
-            class="tipe-btn flex items-center gap-space-xs px-space-sm py-space-xs rounded-lg border border-outline-variant/40 text-on-surface-variant hover:border-secondary hover:text-secondary font-body-sm text-body-sm transition-all whitespace-nowrap">
-            <span class="material-symbols-outlined text-[16px]">{{ $icon }}</span>
+            class="tipe-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 text-zinc-600 hover:border-zinc-400 hover:text-zinc-900 text-[12.5px] font-medium transition-colors whitespace-nowrap">
+            <span class="material-symbols-outlined text-[15px]">{{ $icon }}</span>
             {{ $label }}
         </button>
     @endforeach
 
-    <div class="ml-auto flex items-center gap-space-xs">
-        <label class="font-label-badge text-label-badge uppercase text-outline whitespace-nowrap">Poin:</label>
+    <div class="ml-auto flex items-center gap-2">
+        <label for="f-poin" class="font-code-inline text-[11px] uppercase tracking-wider text-zinc-400 whitespace-nowrap">Poin:</label>
         <input id="f-poin" type="number" min="1" max="100" value="25"
             oninput="if(this.value > 100) this.value = 100; if(this.value < 1 && this.value !== '') this.value = 1;"
-            class="w-16 h-8 px-space-xs rounded-lg bg-surface-container-low border border-outline-variant/40 font-code-inline text-code-inline text-on-surface text-center focus:outline-none focus:border-secondary" />
+            class="w-16 h-8 px-2 rounded-lg bg-zinc-50 border border-zinc-200 font-code-inline text-[12.5px] font-semibold text-zinc-900 text-center focus:outline-none focus:border-zinc-900 focus:bg-white" />
     </div>
 </div>
 
@@ -33,20 +31,20 @@ Variabel: $materi
 
     {{-- State kosong --}}
     <div id="form-empty-state"
-        class="flex flex-col items-center justify-center h-full min-h-96 gap-space-lg text-center p-space-xl">
-        <div class="w-20 h-20 rounded-3xl bg-secondary/10 flex items-center justify-center">
-            <span class="material-symbols-outlined text-secondary text-[40px]">quiz</span>
+        class="flex flex-col items-center justify-center h-full min-h-96 gap-4 text-center p-8">
+        <div class="w-14 h-14 rounded-2xl bg-white border border-zinc-200/80 flex items-center justify-center text-zinc-500">
+            <span class="material-symbols-outlined text-[28px]">quiz</span>
         </div>
         <div>
-            <p class="font-headline-md text-headline-md font-bold text-on-surface">Pilih soal atau buat baru</p>
-            <p class="font-body-md text-body-md text-on-surface-variant mt-space-xs max-w-xs mx-auto">
-                Klik soal di panel kiri untuk mengeditnya, atau mulai dari soal baru.
+            <p class="text-[16px] font-semibold text-zinc-900">Pilih soal atau buat baru</p>
+            <p class="text-[13px] text-zinc-500 mt-1 max-w-xs mx-auto">
+                Klik soal di panel kiri untuk mengeditnya, atau mulai tambahkan soal baru.
             </p>
         </div>
-        <button onclick="newSoal()"
-            class="flex items-center gap-space-xs px-space-xl py-space-sm rounded-xl bg-secondary text-on-secondary font-title-sm text-title-sm font-semibold shadow-md hover:opacity-90 transition-opacity">
-            <span class="material-symbols-outlined text-[20px]">add_circle</span>
-            Buat Soal Pertama
+        <button type="button" onclick="newSoal()"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-[13px] font-medium transition-all">
+            <span class="material-symbols-outlined text-[17px]">add</span>
+            <span>Buat Soal Pertama</span>
         </button>
     </div>
 
@@ -59,177 +57,186 @@ Variabel: $materi
             <input type="hidden" id="f-kunci" value="" />
 
             {{-- Zona pertanyaan --}}
-            <div
-                class="flex-shrink-0 bg-surface-container-lowest border-b border-outline-variant/20 px-space-xl py-space-lg">
+            <div class="shrink-0 bg-white border-b border-zinc-200/80 px-6 lg:px-8 py-5">
                 <div class="max-w-3xl mx-auto">
-                    <div class="flex items-center gap-space-xs mb-space-sm">
-                        <span class="font-label-badge text-label-badge uppercase text-outline">Pertanyaan</span>
-                        <span class="text-error font-label-badge">*</span>
-                    </div>
-                    <textarea id="f-pertanyaan" required rows="3" placeholder="Tulis pertanyaan di sini..."
-                        class="w-full px-space-md py-space-sm rounded-2xl bg-surface border-2 border-outline-variant/30 focus:border-secondary focus:outline-none font-body-lg text-body-lg text-on-surface shadow-sm resize-none transition-colors placeholder:text-outline/50"></textarea>
-
-                    <div class="flex items-center gap-space-md mt-space-sm">
-                        <input id="f-id-soal" type="hidden" value="" />
-                        <label class="flex items-center gap-space-xs cursor-pointer ml-auto">
-                            <input type="checkbox" id="f-waktu-aktif" checked onchange="toggleWaktuField(this.checked)"
-                                class="w-4 h-4 rounded border-2 border-outline-variant/40 cursor-pointer" />
-                            <span class="material-symbols-outlined text-outline text-[14px]">timer</span>
-                            <span class="font-label-badge text-label-badge uppercase text-outline">Waktu:</span>
-                            <input id="f-waktu" type="number" min="1" max="3600" value="30"
-                                class="w-20 h-8 px-space-xs rounded-lg bg-surface-container-low border border-outline-variant/40 font-code-inline text-code-inline text-on-surface text-center focus:outline-none focus:border-secondary" />
-                            <span class="font-body-sm text-body-sm text-on-surface-variant">detik</span>
-                        </label>
-                    </div>
-
-                    <div class="flex items-center gap-space-md mt-space-sm">
-                        <div class="flex items-center gap-space-xs">
-                            <span class="material-symbols-outlined text-outline text-[14px]">tag</span>
-                            <span class="font-label-badge text-label-badge uppercase text-outline">ID Soal:</span>
-                            <span class="font-code-inline text-code-inline text-on-surface-variant"
-                                id="f-id-soal-display">auto</span>
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-1">
+                            <span class="text-[12px] font-semibold text-zinc-700">Pertanyaan</span>
+                            <span class="text-rose-600 text-[12px]">*</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-zinc-400">
+                            <span class="font-code-inline text-[11px]">ID:</span>
+                            <span class="font-code-inline text-[11px] text-zinc-600" id="f-id-soal-display">auto</span>
                             <input id="f-id-soal" type="hidden" value="" />
                         </div>
                     </div>
 
+                    <textarea id="f-pertanyaan" required rows="3" placeholder="Tulis pertanyaan di sini..."
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50/70 border border-zinc-200 focus:bg-white focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10 focus:outline-none text-[14.5px] text-zinc-900 resize-none transition-all placeholder:text-zinc-400"></textarea>
+
+                    <div class="flex flex-wrap items-center justify-between gap-3 mt-3">
+                        {{-- Attachment trigger --}}
+                        <div class="flex items-center gap-2">
+                            <button type="button"
+                                onclick="document.getElementById('soal-file-input').click()"
+                                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-700 text-[12px] font-medium transition-colors">
+                                <span class="material-symbols-outlined text-[15px] text-zinc-500">attach_file</span>
+                                <span>Lampirkan Gambar / PDF</span>
+                            </button>
+                            <span class="text-[11px] text-zinc-400 hidden sm:inline">Maks 5 MB</span>
+                        </div>
+
+                        {{-- Pengaturan waktu --}}
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="f-waktu-aktif" checked onchange="toggleWaktuField(this.checked)"
+                                class="w-3.5 h-3.5 rounded border-zinc-300 text-zinc-900 focus:ring-0 cursor-pointer" />
+                            <span class="material-symbols-outlined text-zinc-400 text-[15px]">timer</span>
+                            <span class="text-[12px] text-zinc-600">Batas waktu:</span>
+                            <input id="f-waktu" type="number" min="1" max="3600" value="30"
+                                class="w-16 h-7 px-2 rounded-md bg-zinc-50 border border-zinc-200 font-code-inline text-[12px] text-zinc-900 text-center focus:outline-none focus:border-zinc-900" />
+                            <span class="text-[12px] text-zinc-500">detik</span>
+                        </label>
+                    </div>
+
                     {{-- Attachment zone --}}
-                    <div class="mt-space-md flex flex-col gap-space-xs" id="soal-attachment-zone">
-                        <div class="flex items-center justify-between">
-                            <span class="font-label-badge text-label-badge uppercase text-outline">Lampiran Soal</span>
-                            <span class="font-body-sm text-body-sm text-outline">Gambar, PDF · Maks 5 MB</span>
-                        </div>
-                        <div id="soal-saved-attachments" class="hidden flex-col gap-space-xs"></div>
-                        <div id="soal-drop-zone"
-                            class="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl border-2 border-dashed border-outline-variant/40 bg-surface hover:border-secondary hover:bg-secondary/5 transition-all cursor-pointer"
-                            onclick="document.getElementById('soal-file-input').click()"
-                            ondragover="event.preventDefault(); this.classList.add('border-secondary','bg-secondary/5')"
-                            ondragleave="this.classList.remove('border-secondary','bg-secondary/5')"
-                            ondrop="handleSoalDrop(event)">
-                            <span class="material-symbols-outlined text-outline text-[20px]">add_photo_alternate</span>
-                            <span class="font-body-sm text-body-sm text-on-surface-variant">
-                                <span class="text-secondary font-semibold">Klik</span> atau drag untuk lampirkan file
-                            </span>
-                            <input type="file" id="soal-file-input" class="hidden" multiple
-                                accept=".jpg,.jpeg,.png,.gif,.webp,.pdf" onchange="handleSoalFileSelect(this.files)" />
-                        </div>
-                        <div id="soal-file-preview" class="hidden flex-col gap-space-xs"></div>
+                    <div class="mt-2.5 flex flex-col gap-2" id="soal-attachment-zone">
+                        <div id="soal-saved-attachments" class="hidden flex-col gap-1.5"></div>
+                        <div id="soal-drop-zone" class="hidden"></div>
+                        <input type="file" id="soal-file-input" class="hidden" multiple
+                            accept=".jpg,.jpeg,.png,.gif,.webp,.pdf" onchange="handleSoalFileSelect(this.files)" />
+                        <div id="soal-file-preview" class="hidden flex-col gap-1.5"></div>
                     </div>
                 </div>
             </div>
 
-            {{-- Zona opsi jawaban (Pilihan Ganda / Multi) --}}
-            <div id="opsi-section" class="flex-1 px-space-xl py-space-lg">
-                <div class="max-w-3xl mx-auto flex flex-col gap-space-md h-full">
-                    <div class="flex items-center justify-between">
-                        <span class="font-label-badge text-label-badge uppercase text-outline" id="opsi-hint">Klik tile
-                            untuk tandai jawaban benar</span>
+            {{-- Zona opsi jawaban (Dinamis bertahap mulai dari A) --}}
+            <div id="opsi-section" class="flex-1 px-6 lg:px-8 py-5">
+                <div class="max-w-3xl mx-auto flex flex-col gap-3.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[12px] font-medium text-zinc-500" id="opsi-hint">
+                            Klik kartu opsi untuk menandai jawaban benar
+                        </span>
+                        <span class="font-code-inline text-[11px] text-zinc-400" id="opsi-count-label">1 dari 5 opsi</span>
                     </div>
 
-                    {{-- Grid 2x2 tile opsi --}}
-                    <div class="grid grid-cols-2 gap-space-md flex-1" id="opsi-grid">
+                    {{-- Grid opsi jawaban --}}
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5" id="opsi-grid">
                         @foreach(['A', 'B', 'C', 'D', 'E'] as $huruf)
-                            <div class="opsi-tile group relative flex flex-col rounded-2xl border-2 border-outline-variant/30 bg-surface-container-lowest hover:border-outline-variant transition-all cursor-pointer overflow-hidden"
-                                id="tile-{{ strtolower($huruf) }}" onclick="toggleOpsiKunci('{{ $huruf }}')">
+                            @php $hl = strtolower($huruf); @endphp
+                            <div class="opsi-tile group relative {{ $huruf === 'A' ? 'flex' : 'hidden' }} flex-col rounded-xl border border-zinc-200/90 bg-white hover:border-zinc-300 transition-all cursor-pointer overflow-hidden"
+                                id="tile-{{ $hl }}" onclick="toggleOpsiKunci('{{ $huruf }}')">
 
-                                {{-- Badge huruf + checkmark --}}
-                                <div
-                                    class="flex items-center justify-between px-space-md pt-space-sm pb-space-xs flex-shrink-0">
-                                    <div class="w-8 h-8 rounded-xl border-2 border-outline-variant/40 flex items-center justify-center transition-all opsi-badge-wrap"
-                                        id="badge-{{ strtolower($huruf) }}">
-                                        <span
-                                            class="font-code-inline text-code-inline font-bold text-on-surface-variant opsi-badge-letter">{{ $huruf }}</span>
-                                        <span
-                                            class="material-symbols-outlined text-on-tertiary text-[16px] opsi-badge-check hidden">check</span>
+                                {{-- Header Tile: Badge huruf + tombol hapus opsi terakhir --}}
+                                <div class="flex items-center justify-between px-3.5 pt-3 pb-1.5 shrink-0">
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-7 h-7 rounded-lg border border-zinc-200 bg-zinc-50 flex items-center justify-center transition-all opsi-badge-wrap"
+                                            id="badge-{{ $hl }}">
+                                            <span class="font-code-inline text-[12px] font-bold text-zinc-700 opsi-badge-letter">{{ $huruf }}</span>
+                                            <span class="material-symbols-outlined text-white text-[15px] opsi-badge-check hidden">check</span>
+                                        </div>
+                                        <span class="text-[11.5px] font-medium text-zinc-400 opsi-status-text" id="status-text-{{ $hl }}">Pilihan {{ $huruf }}</span>
                                     </div>
+
+                                    {{-- Tombol hapus opsi (muncul hanya di opsi terakhir jika jumlah opsi > 1) --}}
+                                    <button type="button"
+                                        id="remove-opsi-{{ $hl }}"
+                                        onclick="event.stopPropagation(); hapusOpsiTerakhir()"
+                                        title="Hapus opsi {{ $huruf }}"
+                                        class="hidden w-6 h-6 rounded-md items-center justify-center text-zinc-400 hover:text-rose-600 hover:bg-rose-50 transition-colors">
+                                        <span class="material-symbols-outlined text-[15px]">close</span>
+                                    </button>
                                 </div>
 
                                 {{-- Preview gambar opsi --}}
-                                <div id="opsi-img-preview-{{ strtolower($huruf) }}" class="hidden px-space-md pb-space-xs"
+                                <div id="opsi-img-preview-{{ $hl }}" class="hidden px-3.5 pb-2"
                                     onclick="event.stopPropagation()">
-                                    <div class="relative rounded-xl overflow-hidden bg-surface-container-low"
-                                        style="max-height:120px">
-                                        <img id="opsi-img-{{ strtolower($huruf) }}" src="" alt=""
-                                            class="w-full object-cover" style="max-height:120px" />
-                                        <button type="button" onclick="removeOpsiImage('{{ strtolower($huruf) }}')"
-                                            class="absolute top-1 right-1 w-6 h-6 rounded-full bg-inverse-surface/60 flex items-center justify-center hover:bg-error transition-colors">
-                                            <span class="material-symbols-outlined text-surface text-[14px]">close</span>
+                                    <div class="relative rounded-lg overflow-hidden bg-zinc-100 border border-zinc-200/70" style="max-height:110px">
+                                        <img id="opsi-img-{{ $hl }}" src="" alt="" class="w-full object-cover" style="max-height:110px" />
+                                        <button type="button" onclick="removeOpsiImage('{{ $hl }}')"
+                                            class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-zinc-900/70 text-white flex items-center justify-center hover:bg-rose-600 transition-colors">
+                                            <span class="material-symbols-outlined text-[13px]">close</span>
                                         </button>
                                     </div>
                                 </div>
 
                                 {{-- Input teks opsi --}}
-                                <div class="flex-1 px-space-md pb-space-sm" onclick="event.stopPropagation()">
-                                    <input type="text" id="opsi-{{ strtolower($huruf) }}" placeholder="Opsi {{ $huruf }}..."
-                                        class="w-full bg-transparent font-body-md text-body-md text-on-surface focus:outline-none placeholder:text-outline/50" />
+                                <div class="flex-1 px-3.5 pb-2.5" onclick="event.stopPropagation()">
+                                    <input type="text" id="opsi-{{ $hl }}" placeholder="Tulis jawaban opsi {{ $huruf }}..."
+                                        class="w-full bg-transparent text-[13.5px] font-medium text-zinc-900 focus:outline-none placeholder:text-zinc-400" />
                                 </div>
 
-                                {{-- Penjelasan --}}
-                                <div class="px-space-md border-t border-outline-variant/20 pt-space-xs"
+                                {{-- Penjelasan & Upload Foto --}}
+                                <div class="px-3.5 py-2 border-t border-zinc-100 bg-zinc-50/50 flex items-center gap-2"
                                     onclick="event.stopPropagation()">
-                                    <input type="text" id="penj-{{ strtolower($huruf) }}"
+                                    <input type="text" id="penj-{{ $hl }}"
                                         placeholder="+ Penjelasan (opsional)..."
-                                        class="w-full bg-transparent font-body-sm text-body-sm text-on-surface-variant focus:outline-none placeholder:text-outline/40" />
-                                </div>
+                                        class="flex-1 min-w-0 bg-transparent text-[12px] text-zinc-600 focus:outline-none placeholder:text-zinc-400" />
 
-                                {{-- Upload foto opsi --}}
-                                <div class="px-space-md pb-space-sm pt-space-xs flex items-center gap-space-xs"
-                                    onclick="event.stopPropagation()">
                                     <button type="button"
-                                        onclick="document.getElementById('opsi-file-{{ strtolower($huruf) }}').click()"
-                                        class="flex items-center gap-space-2xs px-space-xs py-space-2xs rounded-lg text-outline hover:text-secondary hover:bg-secondary/10 transition-colors font-body-sm text-body-sm">
-                                        <span class="material-symbols-outlined text-[14px]">add_photo_alternate</span>
-                                        <span id="opsi-foto-label-{{ strtolower($huruf) }}" class="text-[11px]">Foto</span>
+                                        onclick="document.getElementById('opsi-file-{{ $hl }}').click()"
+                                        class="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-zinc-200/80 bg-white text-zinc-500 hover:text-zinc-900 hover:border-zinc-300 transition-colors shrink-0">
+                                        <span class="material-symbols-outlined text-[13px]">image</span>
+                                        <span id="opsi-foto-label-{{ $hl }}" class="text-[11px] font-medium">Foto</span>
                                     </button>
-                                    <input type="file" id="opsi-file-{{ strtolower($huruf) }}" class="hidden"
-                                        accept="image/*" onchange="handleOpsiImage('{{ strtolower($huruf) }}', this)" />
+                                    <input type="file" id="opsi-file-{{ $hl }}" class="hidden"
+                                        accept="image/*" onchange="handleOpsiImage('{{ $hl }}', this)" />
                                 </div>
                             </div>
                         @endforeach
+
+                        {{-- Tombol Tambah Opsi Dinamis --}}
+                        <button type="button"
+                            id="btn-tambah-opsi"
+                            onclick="tambahOpsi()"
+                            class="flex flex-col items-center justify-center gap-1.5 min-h-[126px] rounded-xl border border-dashed border-zinc-300 bg-white/60 hover:bg-white hover:border-blue-500 text-zinc-500 hover:text-blue-600 transition-all cursor-pointer p-4">
+                            <div class="w-8 h-8 rounded-lg bg-zinc-100 flex items-center justify-center">
+                                <span class="material-symbols-outlined text-[18px]">add</span>
+                            </div>
+                            <span id="btn-tambah-opsi-label" class="text-[13px] font-semibold">Tambah Opsi B</span>
+                            <span class="text-[11px] text-zinc-400">Maksimal hingga opsi E</span>
+                        </button>
                     </div>
                 </div>
             </div>
 
             {{-- Zona essay --}}
-            <div id="essay-section" class="hidden flex-1 px-space-xl py-space-lg">
+            <div id="essay-section" class="hidden flex-1 px-6 lg:px-8 py-5">
                 <div class="max-w-3xl mx-auto">
-                    <div
-                        class="rounded-2xl border-2 border-dashed border-outline-variant/40 bg-surface-container-lowest p-space-xl flex flex-col items-center justify-center gap-space-md text-center">
-                        <span class="material-symbols-outlined text-outline text-[36px]">edit_note</span>
-                        <div>
-                            <p class="font-title-sm text-title-sm font-semibold text-on-surface">Jawaban Terbuka (Essay)
-                            </p>
-                            <p class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">Siswa akan mengetik
-                                jawaban secara bebas. Penilaian dilakukan secara manual.</p>
+                    <div class="rounded-xl border border-zinc-200/80 bg-white p-6 flex flex-col items-center justify-center gap-3 text-center">
+                        <div class="w-10 h-10 rounded-lg bg-zinc-50 border border-zinc-200 flex items-center justify-center text-zinc-600">
+                            <span class="material-symbols-outlined text-[20px]">edit_note</span>
                         </div>
-                        <div class="flex flex-col gap-space-2xs w-full max-w-sm">
-                            <label class="font-label-badge text-label-badge uppercase text-outline text-left">Panduan
-                                Jawaban (opsional)</label>
+                        <div>
+                            <p class="text-[14.5px] font-semibold text-zinc-900">Jawaban Terbuka (Essay)</p>
+                            <p class="text-[12.5px] text-zinc-500 mt-0.5">Siswa mengetik jawaban secara bebas dan dinilai secara manual.</p>
+                        </div>
+                        <div class="flex flex-col gap-1.5 w-full max-w-md mt-2">
+                            <label class="text-[12px] font-medium text-zinc-700 text-left">Panduan / Kunci Jawaban (opsional)</label>
                             <textarea id="f-essay-panduan" rows="3" placeholder="Contoh: Sebutkan 3 tag HTML dasar..."
-                                class="w-full px-space-sm py-space-xs rounded-xl bg-surface border border-outline-variant/30 font-body-sm text-body-sm text-on-surface focus:outline-none resize-none"></textarea>
+                                class="w-full px-3 py-2 rounded-lg bg-zinc-50 border border-zinc-200 text-[13px] text-zinc-900 focus:bg-white focus:border-zinc-900 focus:outline-none resize-none"></textarea>
                         </div>
                     </div>
                 </div>
             </div>
 
             {{-- Footer actions --}}
-            <div
-                class="flex-shrink-0 bg-surface-container-lowest border-t border-outline-variant/20 px-space-xl py-space-md flex items-center justify-between">
-                <div class="flex items-center gap-space-sm">
+            <div class="shrink-0 bg-white border-t border-zinc-200/80 px-6 lg:px-8 py-3.5 flex items-center justify-between">
+                <div class="flex items-center gap-2">
                     <button type="button" onclick="resetForm()"
-                        class="flex items-center gap-space-xs px-space-md py-space-xs rounded-xl border border-outline-variant text-on-surface-variant hover:bg-surface-container font-body-sm text-body-sm transition-colors">
-                        <span class="material-symbols-outlined text-[16px]">refresh</span>
-                        Reset
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-700 text-[12.5px] font-medium transition-colors">
+                        <span class="material-symbols-outlined text-[15px]">refresh</span>
+                        <span>Reset</span>
                     </button>
                     <button type="button" id="btn-hapus" onclick="deleteSoalFromForm()"
-                        class="hidden items-center gap-space-xs px-space-md py-space-xs rounded-xl border border-error/40 text-error hover:bg-error-container font-body-sm text-body-sm transition-colors">
-                        <span class="material-symbols-outlined text-[16px]">delete</span>
-                        Hapus
+                        class="hidden items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-rose-700 text-[12.5px] font-medium transition-colors">
+                        <span class="material-symbols-outlined text-[15px]">delete</span>
+                        <span>Hapus</span>
                     </button>
                 </div>
                 <button type="submit" id="btn-simpan"
-                    class="flex items-center gap-space-xs px-space-xl py-space-sm rounded-xl bg-secondary text-on-secondary font-title-sm text-title-sm font-semibold shadow-md hover:opacity-90 transition-opacity active:scale-95">
-                    <span class="material-symbols-outlined text-[18px]">save</span>
-                    Simpan Soal
+                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-[13px] font-medium transition-all active:scale-[0.99]">
+                    <span class="material-symbols-outlined text-[16px]">check</span>
+                    <span>Simpan Soal</span>
                 </button>
             </div>
         </form>

@@ -501,21 +501,27 @@ function simpanProfil(e) {
     e.preventDefault();
     const btn = document.getElementById('btn-simpan-profil');
     btn.disabled = true;
-    btn.innerHTML = '<span class="material-symbols-outlined text-[18px]">sync</span> Menyimpan...';
+    btn.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">sync</span> Menyimpan...';
 
     const fd = new FormData();
-    fd.append('_token',        CSRF);
-    fd.append('name',          document.getElementById('pg-name').value);
-    fd.append('nip',           document.getElementById('pg-nip').value);
-    fd.append('sekolah',       document.getElementById('pg-sekolah').value);
-    fd.append('mata_pelajaran',document.getElementById('pg-mapel').value);
-    fd.append('no_hp',         document.getElementById('pg-nohp').value);
-    fd.append('tahun_ajaran',  document.getElementById('pg-tahun').value);
-    fd.append('semester',      document.getElementById('pg-semester').value);
+    fd.append('_token',         CSRF);
+    fd.append('name',           document.getElementById('pg-name')?.value || '');
+    fd.append('sekolah',        document.getElementById('pg-sekolah')?.value || '');
+    fd.append('mata_pelajaran', document.getElementById('pg-mapel')?.value || '');
+    fd.append('no_hp',          document.getElementById('pg-nohp')?.value || '');
+    fd.append('tahun_ajaran',   document.getElementById('pg-tahun')?.value || '');
+    fd.append('semester',       document.getElementById('pg-semester')?.value || '');
+    
     const fotoInput = document.getElementById('input-foto');
-    if (fotoInput.files[0]) { fd.append('foto', fotoInput.files[0]); }
+    if (fotoInput && fotoInput.files[0]) {
+        fd.append('foto', fotoInput.files[0]);
+    }
 
-    fetch('/pengaturan/profil', { method: 'POST', body: fd })
+    fetch('/pengaturan/profil', {
+        method: 'POST',
+        headers: { 'Accept': 'application/json' },
+        body: fd
+    })
         .then(r => r.json())
         .then(data => {
             if (data.success) {
@@ -525,14 +531,14 @@ function simpanProfil(e) {
             } else {
                 const err = data.errors
                     ? Object.values(data.errors).flat().join(', ')
-                    : (data.message || 'Gagal');
+                    : (data.message || 'Gagal menyimpan profil');
                 showToast(err, 'error');
             }
         })
         .catch(err => showToast('Error: ' + err.message, 'error'))
         .finally(() => {
             btn.disabled = false;
-            btn.innerHTML = '<span class="material-symbols-outlined text-[18px]">save</span> Simpan Profil';
+            btn.innerHTML = '<span class="material-symbols-outlined text-[18px]">check</span> Simpan Profil';
         });
 }
 

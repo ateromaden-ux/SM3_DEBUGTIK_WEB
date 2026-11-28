@@ -1,112 +1,143 @@
 {{--
-    Tab: Kelola Materi Belajar
+    Tab: Kelola Materi Belajar — Crisp Light Linear-Style
     Variabel: $materiList, $metrics, $guru
 --}}
 <div id="view-kelola-materi" class="view-section hidden">
-    <div class="flex flex-col w-full gap-space-lg">
+    <div class="flex flex-col w-full gap-6">
 
-        {{-- ── Kartu Metrik ── --}}
-        <div class="grid grid-cols-2 lg:grid-cols-3 gap-space-md">
-            <div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between">
-                <div class="flex items-center justify-between mb-space-sm">
-                    <span class="font-label-badge text-label-badge uppercase text-outline">Modul</span>
-                    <div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
-                        <span class="material-symbols-outlined text-[18px]">menu_book</span>
+        {{-- ── KPI Strip Ringkas ── --}}
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div class="bg-white rounded-xl border border-zinc-200/80 px-4 py-3.5 flex items-center justify-between">
+                <div>
+                    <span class="text-[12px] font-medium text-zinc-500 block">Total Modul</span>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <span class="text-[24px] font-semibold tracking-tight text-zinc-900 tabular-nums">{{ $metrics['total_modul'] ?? 0 }}</span>
+                        <span class="font-code-inline text-[11px] text-emerald-600 bg-emerald-50 border border-emerald-200/70 px-1.5 py-0.2 rounded">Aktif</span>
                     </div>
                 </div>
-                <div class="flex items-baseline gap-space-2xs">
-                    <span class="font-headline-xl text-headline-xl font-bold text-on-surface">{{ $metrics['total_modul'] ?? 0 }}</span>
-                    <span class="font-body-sm text-body-sm text-tertiary font-semibold">Aktif</span>
+                <div class="w-9 h-9 rounded-lg bg-zinc-50 border border-zinc-200/80 flex items-center justify-center text-zinc-600">
+                    <span class="material-symbols-outlined text-[18px]">menu_book</span>
                 </div>
             </div>
 
-            <div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between">
-                <div class="flex items-center justify-between mb-space-sm">
-                    <span class="font-label-badge text-label-badge uppercase text-outline">Kuis</span>
-                    <div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-secondary">
-                        <span class="material-symbols-outlined text-[18px]">quiz</span>
+            <div class="bg-white rounded-xl border border-zinc-200/80 px-4 py-3.5 flex items-center justify-between">
+                <div>
+                    <span class="text-[12px] font-medium text-zinc-500 block">Bank Soal Kuis</span>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <span class="text-[24px] font-semibold tracking-tight text-zinc-900 tabular-nums">{{ $metrics['total_kuis'] ?? 0 }}</span>
+                        <span class="font-code-inline text-[11px] text-blue-600 bg-blue-50 border border-blue-200/70 px-1.5 py-0.2 rounded">Soal</span>
                     </div>
                 </div>
-                <div class="flex items-baseline gap-space-2xs">
-                    <span class="font-headline-xl text-headline-xl font-bold text-on-surface">{{ $metrics['total_kuis'] ?? 0 }}</span>
-                    <span class="font-body-sm text-body-sm text-tertiary font-semibold">Soal</span>
+                <div class="w-9 h-9 rounded-lg bg-zinc-50 border border-zinc-200/80 flex items-center justify-center text-zinc-600">
+                    <span class="material-symbols-outlined text-[18px]">quiz</span>
                 </div>
             </div>
 
-            <div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col justify-between">
-                <div class="flex items-center justify-between mb-space-sm">
-                    <span class="font-label-badge text-label-badge uppercase text-outline">Siswa</span>
-                    <div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
-                        <span class="material-symbols-outlined text-[18px]">people</span>
+            <div class="bg-white rounded-xl border border-zinc-200/80 px-4 py-3.5 flex items-center justify-between">
+                <div>
+                    <span class="text-[12px] font-medium text-zinc-500 block">Aktivitas Siswa</span>
+                    <div class="flex items-baseline gap-2 mt-1">
+                        <span class="text-[24px] font-semibold tracking-tight text-zinc-900 tabular-nums">{{ $metrics['siswa_online'] ?? 0 }}</span>
+                        <span class="inline-flex items-center gap-1 font-code-inline text-[11px] text-emerald-600 bg-emerald-50 border border-emerald-200/70 px-1.5 py-0.2 rounded">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Online
+                        </span>
                     </div>
                 </div>
-                <div class="flex items-baseline gap-space-2xs">
-                    <span class="font-headline-xl text-headline-xl font-bold text-on-surface">{{ $metrics['total_siswa'] ?? 0 }}</span>
-                    <span class="font-body-sm text-body-sm text-tertiary font-semibold">Terdaftar</span>
+                <div class="w-9 h-9 rounded-lg bg-zinc-50 border border-zinc-200/80 flex items-center justify-center text-zinc-600">
+                    <span class="material-symbols-outlined text-[18px]">people</span>
                 </div>
             </div>
         </div>
 
-        {{-- ── Daftar Materi ── --}}
-        <div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+        {{-- ── Panel Daftar Materi ── --}}
+        <div class="bg-white rounded-xl border border-zinc-200/80 overflow-hidden">
 
-            {{-- Header --}}
-            <div class="flex items-center justify-between px-space-lg py-space-md border-b border-outline-variant/20">
-                <h2 class="font-headline-md text-headline-md font-bold text-on-surface">Daftar Materi Belajar</h2>
+            {{-- Header Panel --}}
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 border-b border-zinc-200/70">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-[16px] font-semibold tracking-tight text-zinc-900">Daftar Materi Belajar</h2>
+                        <span class="font-code-inline text-[11px] px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-600 border border-zinc-200/80">
+                            {{ $materiList->count() }} modul
+                        </span>
+                    </div>
+                    <p class="text-[12.5px] text-zinc-500 mt-0.5">Kelola modul pembelajaran, lampiran file, dan struktur materi siswa.</p>
+                </div>
+
                 <button
+                    type="button"
                     onclick="toggleModal(true)"
-                    class="flex items-center gap-space-xs px-space-md py-space-sm rounded-xl bg-primary hover:opacity-90 text-on-primary font-body-sm text-body-sm font-semibold shadow-sm transition-all active:scale-95">
-                    <span class="material-symbols-outlined text-[18px]">add_circle</span>
-                    Tambah Materi
+                    class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-[13px] font-medium transition-all active:scale-[0.99] shrink-0">
+                    <span class="material-symbols-outlined text-[17px]">add</span>
+                    <span>Tambah Materi</span>
                 </button>
             </div>
 
-            {{-- List --}}
-            <div class="divide-y divide-outline-variant/10">
+            {{-- List Baris Materi --}}
+            <div class="divide-y divide-zinc-100">
                 @forelse($materiList as $materi)
                 @php
-                    $jumlahSoal  = $materi->kuis->count();
                     $isPublished = $materi->kuisSettings?->isPublished();
-                    $icons       = ['code','storage','terminal','dataset','menu_book'];
-                    $colors      = ['primary','secondary','tertiary'];
+                    $icons       = ['code', 'css', 'javascript', 'terminal', 'dataset'];
                     $icon        = $icons[$loop->index % 5];
-                    $color       = $colors[$loop->index % 3];
+
+                    $levelLower  = strtolower($materi->level ?? '');
+                    $levelStyle  = match(true) {
+                        str_contains($levelLower, 'pemula')   => 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
+                        str_contains($levelLower, 'menengah') => 'bg-amber-50 text-amber-700 border-amber-200/80',
+                        str_contains($levelLower, 'lanjut')   => 'bg-rose-50 text-rose-700 border-rose-200/80',
+                        default                               => 'bg-zinc-100 text-zinc-700 border-zinc-200/80',
+                    };
                 @endphp
-                <div class="group flex items-center gap-space-md px-space-lg py-space-md hover:bg-surface-container-low transition-colors">
+                <div class="group flex flex-col md:flex-row md:items-center justify-between gap-4 px-5 py-4 hover:bg-zinc-50/80 transition-colors">
 
-                    {{-- Ikon --}}
-                    <div class="w-12 h-12 rounded-2xl bg-{{ $color }}/10 flex items-center justify-center flex-shrink-0">
-                        <span class="material-symbols-outlined text-{{ $color }} text-[22px]">{{ $icon }}</span>
-                    </div>
+                    <div class="flex items-start gap-3.5 min-w-0 flex-1">
+                        {{-- Ikon Monokrom Tajam --}}
+                        <div class="w-10 h-10 rounded-lg bg-zinc-50 border border-zinc-200/80 group-hover:bg-white group-hover:border-zinc-300 flex items-center justify-center shrink-0 mt-0.5 transition-colors">
+                            <span class="material-symbols-outlined text-zinc-700 text-[19px]">{{ $icon }}</span>
+                        </div>
 
-                    {{-- Info utama --}}
-                    <div class="flex-1 min-w-0">
-                        <div class="flex items-center gap-space-xs flex-wrap mb-space-2xs">
-                            <span class="px-space-xs py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-badge text-label-badge uppercase">{{ $materi->level }}</span>
-                            <span class="px-space-xs py-0.5 rounded-full bg-primary/10 text-primary font-label-badge text-label-badge">{{ $materi->kategori }}</span>
-                            @if($isPublished)
-                            <span class="flex items-center gap-1 px-space-xs py-0.5 rounded-full bg-tertiary/10">
-                                <span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
-                                <span class="font-label-badge text-label-badge text-tertiary font-bold">Published</span>
-                            </span>
+                        {{-- Info Utama --}}
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                                <span class="px-2 py-0.5 rounded-md border font-code-inline text-[10.5px] uppercase tracking-wide {{ $levelStyle }}">
+                                    {{ $materi->level }}
+                                </span>
+                                <span class="px-2 py-0.5 rounded-md bg-blue-50/80 text-blue-700 border border-blue-200/70 font-code-inline text-[10.5px]">
+                                    {{ $materi->kategori }}
+                                </span>
+                                @if($isPublished)
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-600 border border-zinc-200/70 font-code-inline text-[10.5px]">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                    Published
+                                </span>
+                                @endif
+                            </div>
+
+                            <h3 class="text-[14.5px] font-semibold text-zinc-900 tracking-tight line-clamp-1 group-hover:text-blue-600 transition-colors">
+                                {{ $materi->judul }}
+                            </h3>
+
+                            @if($materi->deskripsi)
+                            <p class="text-[13px] text-zinc-500 mt-0.5 line-clamp-1">
+                                {{ $materi->deskripsi }}
+                            </p>
                             @endif
                         </div>
-                        <h3 class="font-title-sm text-title-sm font-semibold text-on-surface line-clamp-1">{{ $materi->judul }}</h3>
-                        @if($materi->deskripsi)
-                        <p class="font-body-sm text-body-sm text-on-surface-variant mt-space-2xs line-clamp-1">{{ $materi->deskripsi }}</p>
-                        @endif
                     </div>
 
-                    {{-- Tombol aksi --}}
-                    <div class="flex items-center gap-space-xs flex-shrink-0">
-                        {{-- Lihat file lampiran --}}
+                    {{-- Tombol Aksi Terstruktur --}}
+                    <div class="flex items-center gap-1.5 shrink-0 self-end md:self-center">
+                        {{-- Lampiran (Dengan label agar jelas fungsinya) --}}
                         <button
                             type="button"
-                            title="Lihat file lampiran"
+                            title="Kelola file lampiran"
                             onclick="lihatFileLampiran('{{ $materi->id }}', '{{ addslashes($materi->judul) }}')"
-                            class="w-9 h-9 rounded-xl bg-surface-container flex items-center justify-center text-on-surface-variant hover:bg-secondary/10 hover:text-secondary transition-colors">
-                            <span class="material-symbols-outlined text-[18px]">folder_open</span>
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-zinc-200/90 bg-white hover:bg-zinc-50 hover:border-zinc-300 text-zinc-700 text-[12px] font-medium transition-colors">
+                            <span class="material-symbols-outlined text-[15px] text-zinc-500">folder_open</span>
+                            <span>Lampiran</span>
                         </button>
+
                         {{-- Edit materi --}}
                         <button
                             type="button"
@@ -119,34 +150,36 @@
                                 '{{ $materi->level }}',
                                 '{{ addslashes($materi->deskripsi ?? '') }}'
                             )"
-                            class="w-9 h-9 rounded-xl bg-surface-container flex items-center justify-center text-on-surface-variant hover:bg-primary/10 hover:text-primary transition-colors">
-                            <span class="material-symbols-outlined text-[18px]">edit</span>
+                            class="w-8 h-8 rounded-lg border border-transparent hover:border-zinc-200 hover:bg-white flex items-center justify-center text-zinc-400 hover:text-zinc-900 transition-colors">
+                            <span class="material-symbols-outlined text-[17px]">edit</span>
                         </button>
+
                         {{-- Hapus --}}
                         <button
                             type="button"
                             title="Hapus materi"
                             onclick="deleteMateri('{{ $materi->id }}')"
-                            class="w-9 h-9 rounded-xl bg-surface-container flex items-center justify-center text-on-surface-variant hover:bg-error-container hover:text-error transition-colors">
-                            <span class="material-symbols-outlined text-[18px]">delete</span>
+                            class="w-8 h-8 rounded-lg border border-transparent hover:border-red-200 hover:bg-red-50 flex items-center justify-center text-zinc-400 hover:text-red-600 transition-colors">
+                            <span class="material-symbols-outlined text-[17px]">delete</span>
                         </button>
                     </div>
 
                 </div>
                 @empty
-                <div class="flex flex-col items-center justify-center py-16 gap-space-md text-center px-space-lg">
-                    <div class="w-16 h-16 rounded-2xl bg-surface-container flex items-center justify-center">
-                        <span class="material-symbols-outlined text-outline text-[32px]">menu_book</span>
+                <div class="flex flex-col items-center justify-center py-16 gap-3 text-center px-6">
+                    <div class="w-12 h-12 rounded-xl bg-zinc-50 border border-zinc-200/80 flex items-center justify-center text-zinc-400">
+                        <span class="material-symbols-outlined text-[24px]">menu_book</span>
                     </div>
                     <div>
-                        <p class="font-title-sm text-title-sm font-semibold text-on-surface">Belum ada materi</p>
-                        <p class="font-body-sm text-body-sm text-outline mt-space-2xs">Buat materi pertama untuk mulai mengelola soal kuis.</p>
+                        <p class="text-[14px] font-semibold text-zinc-900">Belum ada materi belajar</p>
+                        <p class="text-[12.5px] text-zinc-500 mt-0.5">Buat modul pertama untuk mulai mengelola materi dan kuis.</p>
                     </div>
                     <button
+                        type="button"
                         onclick="toggleModal(true)"
-                        class="flex items-center gap-space-xs px-space-lg py-space-sm rounded-xl bg-primary text-on-primary font-body-sm text-body-sm font-semibold hover:opacity-90 shadow-sm transition-all active:scale-95">
-                        <span class="material-symbols-outlined text-[18px]">add_circle</span>
-                        Tambah Materi Pertama
+                        class="mt-1 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-[13px] font-medium transition-all">
+                        <span class="material-symbols-outlined text-[17px]">add</span>
+                        <span>Tambah Materi Pertama</span>
                     </button>
                 </div>
                 @endforelse

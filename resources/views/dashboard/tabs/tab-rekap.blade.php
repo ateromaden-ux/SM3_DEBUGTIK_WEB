@@ -1,65 +1,65 @@
 {{--
-    Tab: Rekap Nilai
+    Tab: Rekap Nilai — Crisp Light Linear-Style
     Variabel: $progressSiswa
 --}}
 <div id="view-rekap" class="view-section hidden">
 
-    <div class="mb-space-lg">
-        <h1 class="font-headline-lg text-headline-lg font-bold text-on-surface">Rekap Nilai Kuis</h1>
-        <p class="font-body-sm text-body-sm text-on-surface-variant mt-space-2xs">
-            Daftar siswa yang telah menyelesaikan kuis beserta nilai dan status kelulusan.
+    <div class="mb-6">
+        <h1 class="text-[20px] font-semibold tracking-tight text-zinc-900">Rekap Nilai Kuis</h1>
+        <p class="text-[13px] text-zinc-500 mt-0.5">
+            Daftar siswa yang telah menyelesaikan kuis beserta skor dan status kelulusan.
         </p>
     </div>
 
-    <div class="bg-surface-container-lowest rounded-2xl shadow-sm overflow-hidden">
+    <div class="bg-white rounded-xl border border-zinc-200/80 overflow-hidden">
         <div class="overflow-x-auto w-full">
             <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="text-on-surface-variant font-body-sm text-body-sm font-medium border-b border-outline-variant/20">
-                        <th class="py-space-md px-space-lg">Siswa</th>
-                        <th class="py-space-md px-space-md">Kuis</th>
-                        <th class="py-space-md px-space-md text-right">Nilai Kuis</th>
-                        <th class="py-space-md px-space-lg">Status</th>
+                    <tr class="bg-zinc-50/70 border-b border-zinc-200/70 text-[11.5px] font-medium uppercase tracking-wider text-zinc-500">
+                        <th class="py-3 px-5">Siswa</th>
+                        <th class="py-3 px-4">Kuis</th>
+                        <th class="py-3 px-4 text-right">Nilai Kuis</th>
+                        <th class="py-3 px-5">Status</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-outline-variant/10 text-on-surface font-body-md text-body-md">
+                <tbody class="divide-y divide-zinc-100 text-zinc-900">
                     @forelse($progressSiswa as $progress)
-                    <tr class="hover:bg-surface-container-low/60 transition-colors">
-                        <td class="py-space-md px-space-lg">
+                    <tr class="hover:bg-zinc-50/80 transition-colors">
+                        <td class="py-3.5 px-5">
                             <div class="flex flex-col">
-                                <span class="font-semibold">{{ $progress->user->name ?? 'Siswa' }}</span>
-                                <span class="font-body-sm text-body-sm text-outline">
+                                <span class="text-[13.5px] font-medium text-zinc-900">{{ $progress->user->name ?? 'Siswa' }}</span>
+                                <span class="font-code-inline text-[11px] text-zinc-400 mt-0.5">
                                     {{ $progress->user->kelas ?? '-' }} · SIS-{{ str_pad($progress->user_id, 4, '0', STR_PAD_LEFT) }}
                                 </span>
                             </div>
                         </td>
-                        <td class="py-space-md px-space-md font-body-sm text-body-sm text-on-surface-variant">
+                        <td class="py-3.5 px-4 text-[13px] text-zinc-600">
                             {{ $progress->materi->kuisSettings->nama_kuis ?? $progress->materi->judul ?? 'Kuis Mandiri' }}
                         </td>
-                        <td class="py-space-md px-space-md text-right font-code-inline text-code-inline font-bold">
-                            <span class="{{ ($progress->status_selesai) ? 'text-tertiary' : 'text-error' }}">
+                        <td class="py-3.5 px-4 text-right font-code-inline text-[13.5px] font-semibold tabular-nums">
+                            <span class="{{ ($progress->status_selesai) ? 'text-emerald-600' : 'text-rose-600' }}">
                                 {{ $progress->nilai_kuis }}
                             </span>
                         </td>
-                        <td class="py-space-md px-space-lg">
+                        <td class="py-3.5 px-5">
                             @if($progress->status_selesai)
-                                <span class="inline-flex items-center gap-1 px-space-xs py-1 rounded-full bg-tertiary/10 text-tertiary font-label-badge text-label-badge font-bold">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span> Lulus
+                                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/80 font-code-inline text-[11px]">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Lulus
                                 </span>
                             @elseif($progress->status === 'selesai')
-                                <span class="inline-flex items-center gap-1 px-space-xs py-1 rounded-full bg-error-container text-error font-label-badge text-label-badge font-bold">
-                                    <span class="w-1.5 h-1.5 rounded-full bg-error"></span> Belum lulus
+                                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200/80 font-code-inline text-[11px]">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Belum lulus
                                 </span>
                             @else
-                                <span class="inline-flex items-center gap-1 px-space-xs py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label-badge text-label-badge font-bold">
-                                    Berjalan
+                                <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-600 border border-zinc-200/80 font-code-inline text-[11px]">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span> Berjalan
                                 </span>
                             @endif
                         </td>
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="4" class="py-space-xl px-space-lg text-center font-body-sm text-body-sm text-outline">
+                        <td colspan="4" class="py-12 px-5 text-center text-[13px] text-zinc-400">
                             Belum ada siswa yang menyelesaikan kuis.
                         </td>
                     </tr>
@@ -70,20 +70,16 @@
     </div>
 
     <!-- Grafik Perkembangan Nilai -->
-    <div class="mt-space-xl bg-surface-container-lowest p-space-lg rounded-xl border border-outline-variant/20 shadow-sm">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-space-md mb-space-lg">
+    <div class="mt-6 bg-white p-5 rounded-xl border border-zinc-200/80">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5 pb-4 border-b border-zinc-100">
             <div>
-                <h2 class="font-headline-md text-headline-md font-bold text-on-surface">Grafik Perkembangan Nilai</h2>
-                <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
-                    Tren nilai kuis per minggu selama bulan ini.
-                    <span id="grafikJumlahSiswa" class="font-medium">Memuat jumlah siswa...</span>
-                </p>
-                <p id="chartTrendNotice" role="status" aria-live="polite" class="hidden mt-2 max-w-md text-xs text-on-surface-variant"></p>
+                <h2 class="text-[16px] font-semibold tracking-tight text-zinc-900">Grafik Perkembangan Nilai</h2>
+                <p class="text-[12.5px] text-zinc-500 mt-0.5">Tren evaluasi dan perkembangan nilai kuis siswa setiap minggu.</p>
             </div>
-            <div class="flex flex-wrap items-center gap-space-sm">
-                <div class="flex items-center gap-2">
-                    <label for="kuisSelect" class="font-body-sm text-body-sm font-medium text-on-surface-variant">Kuis:</label>
-                    <select id="kuisSelect" class="bg-surface px-space-sm py-1.5 rounded-lg border border-outline-variant text-body-sm font-medium focus:ring-2 focus:ring-primary outline-none">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <div class="flex items-center gap-1.5">
+                    <label for="kuisSelect" class="text-[12px] font-medium text-zinc-500">Kuis:</label>
+                    <select id="kuisSelect" class="h-8 bg-white px-2.5 rounded-lg border border-zinc-200 text-[12.5px] font-medium text-zinc-800 focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10 outline-none cursor-pointer">
                         <option value="all">Semua Kuis</option>
                         @forelse($kuisList ?? [] as $k)
                             <option value="{{ $k->id }}">{{ $k->nama_kuis }}</option>
@@ -92,9 +88,9 @@
                         @endforelse
                     </select>
                 </div>
-                <div class="flex items-center gap-2">
-                    <label for="siswaSelect" class="font-body-sm text-body-sm font-medium text-on-surface-variant">Siswa:</label>
-                    <select id="siswaSelect" class="bg-surface px-space-sm py-1.5 rounded-lg border border-outline-variant text-body-sm font-medium focus:ring-2 focus:ring-primary outline-none">
+                <div class="flex items-center gap-1.5">
+                    <label for="siswaSelect" class="text-[12px] font-medium text-zinc-500">Siswa:</label>
+                    <select id="siswaSelect" class="h-8 bg-white px-2.5 rounded-lg border border-zinc-200 text-[12.5px] font-medium text-zinc-800 focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10 outline-none cursor-pointer">
                         <option value="all">Semua siswa (rata-rata)</option>
                     </select>
                 </div>
@@ -103,12 +99,10 @@
 
         <div class="relative w-full" style="min-height: 320px;">
             <canvas id="nilaiChart" height="320"></canvas>
-            <div id="chartEmptyState" role="status" aria-live="polite" class="hidden absolute right-2 top-2 z-10 flex max-w-xs items-start gap-2 rounded-lg border border-outline-variant/30 bg-surface-container-lowest/95 px-3 py-2 text-body-sm text-on-surface-variant shadow-sm">
-                <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">info</span>
-                <div>
-                    <p id="chartEmptyTitle" class="font-medium text-on-surface">Belum ada nilai kuis bulan ini</p>
-                    <p id="chartEmptyDescription" class="mt-1 text-xs">Grafik akan terisi setelah siswa mengerjakan kuis.</p>
-                </div>
+            <div id="chartEmptyState" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-white/95 text-zinc-400 rounded-lg">
+                <span class="material-symbols-outlined text-3xl mb-1.5 text-zinc-300">query_stats</span>
+                <p class="text-[13px] font-medium text-zinc-600">Belum ada data evaluasi kuis</p>
+                <p class="text-[12px] text-zinc-400 mt-0.5">Siswa belum melakukan pengerjaan kuis pada periode ini.</p>
             </div>
         </div>
     </div>

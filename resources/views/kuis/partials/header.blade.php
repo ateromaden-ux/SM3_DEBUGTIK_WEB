@@ -1,64 +1,37 @@
-{{--
-    Header bar — halaman Kelola Soal Kuis.
-    Variabel: $settings, $soalList, $guru, $judulKuis
---}}
-<header class="flex-shrink-0 h-16 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 px-space-lg flex items-center justify-between">
-
-    {{-- Judul + badge status --}}
-    <div class="flex items-center gap-space-sm">
-        <span class="material-symbols-outlined text-secondary text-[22px]">quiz</span>
-        <div class="flex flex-col leading-none">
-            <span class="font-title-sm text-title-sm font-bold text-on-surface">Kelola Soal Kuis</span>
-            <span class="font-body-sm text-body-sm text-on-surface-variant">{{ $judulKuis }}</span>
-        </div>
-
-        {{-- Badge status: Published / Draft --}}
-        @if($settings && $settings->isPublished())
-            <div class="flex items-center gap-space-xs px-space-sm py-space-2xs rounded-full bg-tertiary/10 border border-tertiary/30" id="status-badge">
-                <span class="w-2 h-2 rounded-full bg-tertiary animate-pulse"></span>
-                <span class="font-label-badge text-label-badge text-tertiary font-bold">PUBLISHED</span>
-            </div>
-        @else
-            <div class="flex items-center gap-space-xs px-space-sm py-space-2xs rounded-full bg-outline/10 border border-outline/20" id="status-badge">
-                <span class="w-2 h-2 rounded-full bg-outline"></span>
-                <span class="font-label-badge text-label-badge text-outline font-bold">DRAFT</span>
-            </div>
-        @endif
+@php $userObj = $guru ?? Auth::user(); @endphp
+<header id="app-header"
+        class="fixed top-0 left-64 right-0 h-14 bg-white/80 backdrop-blur-md border-b border-zinc-200/80 z-40 flex items-center justify-between px-6 lg:px-8 transition-[left] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
+    {{-- Kiri: Breadcrumb Konteks --}}
+    <div class="flex items-center gap-2 text-[13px]">
+        <span class="text-zinc-400 font-medium">Portal Guru</span>
+        <span class="text-zinc-300">/</span>
+        <span id="header-active-tab" class="text-zinc-800 font-medium">Dasbor Utama</span>
+        <span class="hidden sm:inline-flex items-center gap-1.5 ml-2 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200/70 font-code-inline text-[11px]">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            Aktif
+        </span>
     </div>
 
-    {{-- Kanan: tombol publish + counter + profil --}}
-    <div class="flex items-center gap-space-md">
+    {{-- Kanan: Search & Profil --}}
+    <div class="flex items-center gap-3">
+        <div class="hidden md:flex items-center bg-zinc-100/80 border border-zinc-200/80 rounded-lg px-2.5 py-1 gap-2 focus-within:bg-white focus-within:border-zinc-400 transition-all">
+            <span class="material-symbols-outlined text-zinc-400 text-[16px]">search</span>
+            <input class="bg-transparent border-none outline-none text-[13px] text-zinc-800 placeholder:text-zinc-400 w-48"
+                   placeholder="Cari materi atau kuis..."
+                   type="search"
+                   aria-label="Search">
+        </div>
 
-        {{-- Tombol Publish / Unpublish --}}
-        @if($settings && $settings->isPublished())
-            <button onclick="unpublishKuis()"
-                class="flex items-center gap-space-xs px-space-md py-space-xs rounded-xl border-2 border-error/40 text-error hover:bg-error-container font-body-sm text-body-sm font-semibold transition-all"
-                id="btn-publish">
-                <span class="material-symbols-outlined text-[16px]">unpublished</span>
-                Tarik ke Draft
-            </button>
-        @else
-            <button onclick="publishKuis()"
-                class="flex items-center gap-space-xs px-space-md py-space-xs rounded-xl bg-tertiary text-on-tertiary font-body-sm text-body-sm font-semibold hover:opacity-90 transition-opacity shadow-sm"
-                id="btn-publish"
-                {{ !$settings ? 'disabled title=Isi pengaturan kuis dulu' : '' }}>
-                <span class="material-symbols-outlined text-[16px]">publish</span>
-                Publish Kuis
-            </button>
-        @endif
+        <div class="h-4 w-px bg-zinc-200 hidden md:block"></div>
 
-        <span id="soal-counter" class="px-space-sm py-space-2xs rounded-full bg-secondary/10 text-secondary font-label-badge text-label-badge font-semibold">
-            {{ $soalList->count() }} soal
-        </span>
-
-        {{-- Profil guru --}}
-        <div class="flex items-center gap-space-sm pl-space-xs border-l border-outline-variant/30">
-            <div class="flex flex-col text-right leading-none">
-                <span class="font-title-sm text-title-sm text-on-surface font-semibold">{{ $guru->name ?? 'Guru' }}</span>
-                <span class="font-body-sm text-body-sm text-on-surface-variant">{{ $guru->mata_pelajaran ?? 'Guru TIK' }}</span>
-            </div>
-            <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
-                <span class="material-symbols-outlined text-on-primary text-[18px]">person</span>
+        <div class="flex items-center gap-2">
+            <span id="display-name" class="text-[13px] font-medium text-zinc-700 hidden sm:inline">{{ $userObj->name ?? 'Admin' }}</span>
+            <div class="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-semibold overflow-hidden">
+                @if(!empty($userObj?->foto_profil))
+                    <img src="{{ Storage::disk('public')->url($userObj->foto_profil) }}" alt="Avatar" class="w-full h-full object-cover">
+                @else
+                    {{ strtoupper(substr($userObj->name ?? 'A', 0, 1)) }}
+                @endif
             </div>
         </div>
     </div>
