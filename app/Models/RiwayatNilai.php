@@ -13,9 +13,14 @@ class RiwayatNilai extends Model
         'user_type',
         'materi_id',
         'kuis_settings_id',
+        'total_soal',
         'jenis',
         'nilai',
         'percobaan_ke',
+    ];
+
+    protected $casts = [
+        'total_soal' => 'integer',
     ];
 
     public function user()

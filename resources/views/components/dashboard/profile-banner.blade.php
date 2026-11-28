@@ -1,25 +1,22 @@
-<!-- Profile Banner Section -->
-<div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary to-secondary p-space-lg mb-space-lg shadow-lg">
-    <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI2MCIgaGVpZ2h0PSI2MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAxMCAwIEwgMCAwIDAgMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgb3BhY2l0eT0iMC4xIi8+PC9wYXR0ZXJuPjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2dyaWQpIi8+PC9zdmc+')] opacity-40"></div>
-    
-    <div class="relative flex items-center justify-between">
-        <div class="flex items-center gap-space-md">
-            <div class="w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                <span class="material-symbols-outlined text-[32px] text-white">school</span>
-            </div>
-            <div class="flex flex-col">
-                <span class="font-headline-lg text-headline-lg font-bold text-white">Selamat Datang, {{ $guru->name }}</span>
-                <span class="font-body-md text-body-md text-white/80 mt-1">{{ $guru->email }} • SMAN 1 Kencong</span>
-            </div>
+<!-- Profile Banner Section — Crisp Light Linear-Style -->
+<div class="bg-white rounded-xl border border-zinc-200/80 px-5 py-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-zinc-900 text-white flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[22px]">school</span>
         </div>
-        
-        <div class="hidden lg:flex items-center gap-space-sm">
-            <div class="bg-white/20 backdrop-blur-sm rounded-xl px-space-md py-space-sm">
-                <div class="flex items-center gap-2">
-                    <span class="material-symbols-outlined text-white text-[20px]">event</span>
-                    <span class="font-body-sm text-body-sm text-white font-medium">{{ now()->isoFormat('dddd, D MMMM YYYY') }}</span>
-                </div>
+        <div class="flex flex-col">
+            <div class="flex items-center gap-2 flex-wrap">
+                <h1 class="text-[18px] font-semibold tracking-tight text-zinc-900">Selamat Datang, {{ $guru->name }}</h1>
+                <span class="font-code-inline text-[10.5px] px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/70">
+                    Portal Pengajar
+                </span>
             </div>
+            <span class="text-[13px] text-zinc-500 mt-0.5">{{ $guru->email }} · {{ $guru->sekolah ?? 'SMAN 1 Kencong' }}</span>
         </div>
+    </div>
+
+    <div class="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-50 border border-zinc-200/80 text-zinc-600 shrink-0">
+        <span class="material-symbols-outlined text-[16px] text-zinc-400">calendar_today</span>
+        <span class="font-code-inline text-[12px]">{{ now()->isoFormat('dddd, D MMMM YYYY') }}</span>
     </div>
 </div>

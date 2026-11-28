@@ -21,6 +21,10 @@ class KuisTikController extends Controller
     public function showPage(KuisSettings $settings)
     {
         $guru = Auth::guard('guru')->user() ?? Guru::first();
+        $kuisList = KuisSettings::where('guru_id', $guru->id)
+            ->with('materi')
+            ->orderBy('created_at', 'desc')
+            ->get();
 
         // Load soal — bisa via materi_id (legacy) atau kuis_settings_id (standalone)
         $soalList = KuisTik::where(function ($q) use ($settings) {
@@ -38,7 +42,7 @@ class KuisTikController extends Controller
             ?? $settings->materi?->judul
             ?? 'Kuis';
 
-        return view('kuis.index', compact('guru', 'settings', 'soalList', 'judulKuis'));
+        return view('kuis.index', compact('guru', 'settings', 'soalList', 'judulKuis', 'kuisList'));
     }
 
     // ─── SOAL CRUD ────────────────────────────────────────────────────────────
@@ -80,9 +84,22 @@ class KuisTikController extends Controller
     {
         $validated = $request->validated();
 
+        $settings = null;
+        if (! empty($validated['kuis_settings_id'])) {
+            $settings = KuisSettings::find($validated['kuis_settings_id']);
+        } elseif (! empty($validated['materi_id'])) {
+            $settings = KuisSettings::where('materi_id', $validated['materi_id'])->first();
+        }
+        if ($settings?->isPublished()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kuis sedang aktif. Tarik ke Draft sebelum mengubah soal.',
+            ], 409);
+        }
+
         // Auto-generate id_soal
         if (empty($validated['id_soal'])) {
-            $settings = KuisSettings::find(
+            $settings = $settings ?? KuisSettings::find(
                 $validated['kuis_settings_id']
                     ?? KuisSettings::where('materi_id', $validated['materi_id'] ?? null)->first()?->id
             );
@@ -126,6 +143,15 @@ class KuisTikController extends Controller
      */
     public function update(UpdateKuisRequest $request, KuisTik $kuis)
     {
+        $settings = $kuis->kuisSettings
+            ?? ($kuis->materi_id ? KuisSettings::where('materi_id', $kuis->materi_id)->first() : null);
+        if ($settings?->isPublished()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kuis sedang aktif. Tarik ke Draft sebelum mengubah soal.',
+            ], 409);
+        }
+
         $kuis->update($request->validated());
 
         return response()->json([
@@ -140,6 +166,15 @@ class KuisTikController extends Controller
      */
     public function destroy(KuisTik $kuis)
     {
+        $settings = $kuis->kuisSettings
+            ?? ($kuis->materi_id ? KuisSettings::where('materi_id', $kuis->materi_id)->first() : null);
+        if ($settings?->isPublished()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kuis sedang aktif. Tarik ke Draft sebelum menghapus soal.',
+            ], 409);
+        }
+
         $kuis->delete();
 
         return response()->json(['success' => true, 'message' => 'Soal berhasil dihapus']);
@@ -160,6 +195,12 @@ class KuisTikController extends Controller
         ]);
 
         $settings = KuisSettings::findOrFail($validated['settings_id']);
+        if ($settings->isPublished()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kuis sedang aktif. Tarik ke Draft sebelum mengubah pengaturan.',
+            ], 409);
+        }
         $settings->update([
             'id_kuis' => $validated['id_kuis'],
             'nama_kuis' => $validated['nama_kuis'],

@@ -1,80 +1,66 @@
-<!-- Stats Grid -->
-<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-space-md mb-space-lg">
+<!-- Stats Grid — Crisp Light Linear-Style -->
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3.5 mb-6">
     @php
         $stats = [
             [
-                'icon' => 'menu_book',
-                'label' => 'Total Modul',
-                'value' => $totalModul,
-                'bg' => '#007bb9',
-                'iconBg' => 'rgba(255,255,255,0.15)',
-                'iconColor' => '#ffffff',
-                'textColor' => '#fdfcff',
-                'subColor' => 'rgba(253,252,255,0.7)',
+                'icon'      => 'menu_book',
+                'label'     => 'Total Modul',
+                'value'     => $totalModul,
+                'sub'       => 'Materi aktif',
+                'accent'    => 'text-blue-600 bg-blue-50 border-blue-200/70',
+                'dot'       => 'bg-blue-600',
             ],
             [
-                'icon' => 'assignment',
-                'label' => 'Penugasan Aktif',
-                'value' => $totalPenugasan,
-                'sub'   => $totalPenugasan === 1 ? '1 kuis dipublish' : "$totalPenugasan kuis dipublish",
-                'bg' => '#39b8fd',
-                'iconBg' => 'rgba(255,255,255,0.15)',
-                'iconColor' => '#ffffff',
-                'textColor' => '#001e2f',
-                'subColor' => 'rgba(0,30,47,0.65)',
+                'icon'      => 'assignment_turned_in',
+                'label'     => 'Penugasan Aktif',
+                'value'     => $totalPenugasan,
+                'sub'       => $totalPenugasan === 1 ? '1 kuis dipublish' : "$totalPenugasan kuis dipublish",
+                'accent'    => 'text-indigo-600 bg-indigo-50 border-indigo-200/70',
+                'dot'       => 'bg-indigo-600',
             ],
             [
-                'icon' => 'quiz',
-                'label' => 'Rata-rata Kuis',
-                'value' => number_format($rataRataNilaiKuis, 1),
-                'bg' => '#00855b',
-                'iconBg' => 'rgba(255,255,255,0.15)',
-                'iconColor' => '#ffffff',
-                'textColor' => '#f5fff6',
-                'subColor' => 'rgba(245,255,246,0.7)',
+                'icon'      => 'monitoring',
+                'label'     => 'Rata-rata Kuis',
+                'value'     => number_format($rataRataNilaiKuis, 1),
+                'sub'       => 'Skor keseluruhan',
+                'accent'    => 'text-emerald-600 bg-emerald-50 border-emerald-200/70',
+                'dot'       => 'bg-emerald-600',
             ],
             [
-                'icon' => 'group',
-                'label' => 'Total Siswa',
-                'value' => $totalSiswa ?? 0,
-                'bg' => '#dce9ff',
-                'iconBg' => 'rgba(0,97,148,0.12)',
-                'iconColor' => '#006194',
-                'textColor' => '#0b1c30',
-                'subColor' => 'rgba(11,28,48,0.6)',
+                'icon'      => 'group',
+                'label'     => 'Total Siswa',
+                'value'     => $totalSiswa ?? 0,
+                'sub'       => 'Akun terdaftar',
+                'accent'    => 'text-zinc-700 bg-zinc-100 border-zinc-200/80',
+                'dot'       => 'bg-zinc-700',
             ],
             [
-                'icon' => 'quiz',
-                'label' => 'Kuis Belum Dipublish',
-                'value' => $metrics['total_kuis_draft'] ?? 0,
-                'bg' => '#ffdad6',
-                'iconBg' => 'rgba(186,26,26,0.1)',
-                'iconColor' => '#ba1a1a',
-                'textColor' => '#93000a',
-                'subColor' => 'rgba(147,0,10,0.65)',
+                'icon'      => 'quiz',
+                'label'     => 'Total Kuis',
+                'value'     => $metrics['total_kuis'],
+                'sub'       => 'Kuis dipublish',
+                'accent'    => 'text-rose-600 bg-rose-50 border-rose-200/70',
+                'dot'       => 'bg-rose-600',
             ],
         ];
     @endphp
 
     @foreach($stats as $stat)
-        <div class="rounded-2xl p-space-md shadow-sm hover:shadow-md transition-shadow"
-             style="background-color: {{ $stat['bg'] }};">
-            <div class="flex items-center justify-between mb-space-sm">
-                <div class="w-10 h-10 rounded-xl flex items-center justify-center"
-                     style="background-color: {{ $stat['iconBg'] }};">
-                    <span class="material-symbols-outlined text-[24px]"
-                          style="color: {{ $stat['iconColor'] }};">{{ $stat['icon'] }}</span>
+        <div class="bg-white rounded-xl border border-zinc-200/80 p-4 hover:border-zinc-300 transition-colors flex flex-col justify-between">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-[12.5px] font-medium text-zinc-500">{{ $stat['label'] }}</span>
+                <div class="w-7 h-7 rounded-lg border flex items-center justify-center {{ $stat['accent'] }}">
+                    <span class="material-symbols-outlined text-[16px]">{{ $stat['icon'] }}</span>
                 </div>
             </div>
-            <div class="flex flex-col">
-                <span class="font-headline-xl text-headline-xl font-bold"
-                      style="color: {{ $stat['textColor'] }};">{{ $stat['value'] }}</span>
-                <span class="font-body-sm text-body-sm mt-1"
-                      style="color: {{ $stat['subColor'] }};">{{ $stat['label'] }}</span>
-                @if(!empty($stat['sub']))
-                    <span class="font-label-badge text-label-badge mt-1"
-                          style="color: {{ $stat['subColor'] }};">{{ $stat['sub'] }}</span>
-                @endif
+            <div>
+                <div class="text-[26px] font-semibold tracking-tight text-zinc-900 leading-none tabular-nums">
+                    {{ $stat['value'] }}
+                </div>
+                <div class="flex items-center gap-1.5 mt-2">
+                    <span class="w-1.5 h-1.5 rounded-full {{ $stat['dot'] }}"></span>
+                    <span class="text-[11.5px] text-zinc-400">{{ $stat['sub'] }}</span>
+                </div>
             </div>
         </div>
     @endforeach

@@ -82,7 +82,133 @@ class KelolaKuisTest extends TestCase
         $this->assertDatabaseMissing('kuis_settings', ['id' => $settings->id]);
         $this->assertDatabaseMissing('kuis_tik', ['id' => $soal->id]);
         $this->assertDatabaseMissing('attachments', ['attachable_id' => $soal->id]);
-        Storage::disk('public')->assertMissing($path);
+        $this->assertFalse(Storage::disk('public')->exists($path));
+    }
+
+    public function test_published_quiz_blocks_question_and_settings_mutations(): void
+    {
+        [$guru, $settings, $soal] = $this->createQuiz();
+        $settings->update(['status' => 'published']);
+
+        $this->actingAs($guru, 'guru')
+            ->putJson(route('api.kuis.update', $soal), [
+                'pertanyaan' => 'Pertanyaan baru',
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'Kuis sedang aktif. Tarik ke Draft sebelum mengubah soal.');
+
+        $this->actingAs($guru, 'guru')
+            ->deleteJson(route('api.kuis.destroy', $soal))
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'Kuis sedang aktif. Tarik ke Draft sebelum menghapus soal.');
+
+        $this->actingAs($guru, 'guru')
+            ->postJson(route('api.kuis.settings'), [
+                'settings_id' => $settings->id,
+                'id_kuis' => 'KUIS-BARU',
+                'nama_kuis' => 'Nama Baru',
+                'kkm' => 80,
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'Kuis sedang aktif. Tarik ke Draft sebelum mengubah pengaturan.');
+
+        $this->actingAs($guru, 'guru')
+            ->postJson(route('api.kuis.store'), [
+                'kuis_settings_id' => $settings->id,
+                'pertanyaan' => 'Soal baru',
+                'tipe' => 'pilihan_ganda',
+                'opsi_jawaban' => ['A', 'B'],
+                'kunci_jawaban' => ['A'],
+                'poin' => 25,
+            ])
+            ->assertStatus(409)
+            ->assertJsonPath('message', 'Kuis sedang aktif. Tarik ke Draft sebelum mengubah soal.');
+
+        $this->assertDatabaseHas('kuis_tik', ['id' => $soal->id, 'pertanyaan' => 'Pertanyaan?']);
+    }
+
+    public function test_quiz_editor_sidebar_links_to_dashboard_sections(): void
+    {
+        [$guru, $settings] = $this->createQuiz();
+
+        $this->actingAs($guru, 'guru')
+            ->get(route('kuis.page', $settings))
+            ->assertOk()
+            ->assertSee('href="'.url('/dashboard?tab=dashboard').'"', false)
+            ->assertSee('href="'.url('/dashboard?tab=kelola-materi').'"', false)
+            ->assertSee('href="'.url('/dashboard?tab=rekap').'"', false)
+            ->assertSee('href="'.url('/dashboard?tab=pengaturan').'"', false);
+    }
+
+    public function test_quiz_editor_header_shows_publish_and_unpublish_controls(): void
+    {
+        [$guru, $settings] = $this->createQuiz();
+
+        $this->actingAs($guru, 'guru')
+            ->get(route('kuis.page', $settings))
+            ->assertOk()
+            ->assertSee('id="btn-publish"', false)
+            ->assertSee('Publish Kuis')
+            ->assertSee('id="status-badge"', false)
+            ->assertSee('id="soal-counter"', false);
+
+        $settings->update(['status' => 'published']);
+
+        $this->actingAs($guru, 'guru')
+            ->get(route('kuis.page', $settings))
+            ->assertOk()
+            ->assertSee('id="btn-publish"', false)
+            ->assertSee('Tarik ke Draft')
+            ->assertSee('PUBLISHED')
+            ->assertSee('id="published-alert"', false)
+            ->assertSee('id="settings-published-alert"', false);
+
+        $html = $this->actingAs($guru, 'guru')
+            ->get(route('kuis.page', $settings))
+            ->getContent();
+        $this->assertSame(1, substr_count($html, 'onclick="unpublishKuis()"'));
+    }
+
+    public function test_quiz_editor_supports_six_answer_options_including_f(): void
+    {
+        [$guru, $settings] = $this->createQuiz();
+
+        $response = $this->actingAs($guru, 'guru')
+            ->get(route('kuis.page', $settings));
+
+        $response->assertOk()
+            ->assertSee('id="tile-f"', false)
+            ->assertSee('id="opsi-f"', false)
+            ->assertSee('4 dari 6 opsi')
+            ->assertSee('Tambah Opsi E')
+            ->assertSee('id="tile-a" onclick=', false)
+            ->assertSee('Maksimal hingga opsi F')
+            ->assertSee('data-tipe="pilihan_ganda"', false)
+            ->assertSee('data-tipe="multiple_answer"', false)
+            ->assertSee('data-tipe="essay"', false);
+
+        $html = $response->getContent();
+        $wrapperPosition = strpos($html, '<div id="soal-form-wrapper"');
+        $toolbarPosition = strpos($html, '<div id="type-toolbar"');
+        $formPosition = strpos($html, '<form id="soal-form"');
+
+        $this->assertNotFalse($wrapperPosition);
+        $this->assertNotFalse($toolbarPosition);
+        $this->assertNotFalse($formPosition);
+        $this->assertLessThan($toolbarPosition, $wrapperPosition);
+        $this->assertLessThan($formPosition, $toolbarPosition);
+
+        $this->postJson(route('api.kuis.store'), [
+            'kuis_settings_id' => $settings->id,
+            'pertanyaan' => 'Pertanyaan dengan enam opsi?',
+            'tipe' => 'pilihan_ganda',
+            'opsi_jawaban' => ['A', 'B', 'C', 'D', 'E', 'F'],
+            'kunci_jawaban' => ['F'],
+            'poin' => 25,
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.opsi_jawaban.5', 'F')
+            ->assertJsonPath('data.kunci_jawaban.0', 'F');
     }
 
     public function test_teacher_cannot_delete_another_teachers_quiz(): void

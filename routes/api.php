@@ -81,6 +81,14 @@ Route::middleware('api.auth')->group(function () {
     Route::get('/materi/{materi}', [MateriApiController::class, 'show'])
         ->whereNumber('materi')
         ->name('api.materi.show');
+    Route::get('/materi/{materi}/attachments/{attachment}', [MateriApiController::class, 'viewAttachment'])
+        ->whereNumber('materi')
+        ->whereNumber('attachment')
+        ->name('api.materi.attachments.view');
+    Route::get('/materi/{materi}/attachments/{attachment}/download', [MateriApiController::class, 'downloadAttachment'])
+        ->whereNumber('materi')
+        ->whereNumber('attachment')
+        ->name('api.materi.attachments.download');
 
     // ── Pembaca Modul (PDF Reader) & Progres Baca ─────────────────────────
     Route::get('/materi/{materi}/progres-baca', [PdfReaderApiController::class, 'listProgres'])

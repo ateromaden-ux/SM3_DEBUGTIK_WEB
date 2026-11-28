@@ -38,15 +38,7 @@ class KuisApiController extends Controller
         $settingsList = $query->orderBy('published_at', 'desc')->get();
 
         $data = $settingsList->map(function (KuisSettings $s) use ($user, $userType) {
-            // Hitung jumlah soal
-            $totalSoal = KuisTik::where(function ($q) use ($s) {
-                $q->where('kuis_settings_id', $s->id);
-                if ($s->materi_id) {
-                    $q->orWhere(function ($q2) use ($s) {
-                        $q2->where('materi_id', $s->materi_id)->whereNull('kuis_settings_id');
-                    });
-                }
-            })->count();
+            $totalSoal = $s->jumlahSoal();
 
             $materiId = $this->resolveMateriId($s);
 
@@ -58,16 +50,31 @@ class KuisApiController extends Controller
                     ->where('kuis_settings_id', $s->id)
                     ->where('jenis', 'kuis')
                     ->orderBy('percobaan_ke')
-                    ->get(['nilai', 'percobaan_ke']);
+                    ->get(['nilai', 'percobaan_ke', 'total_soal']);
 
-                if ($riwayatKuis->isNotEmpty()) {
-                    $nilaiTerbaik = $riwayatKuis->max('nilai');
+                $riwayatVersiAktif = $riwayatKuis->where('total_soal', $totalSoal);
+                if ($riwayatVersiAktif->isNotEmpty()) {
+                    $nilaiTerbaik = $riwayatVersiAktif->max('nilai');
                     $lulus = $nilaiTerbaik >= $s->kkm;
                     $progres = [
                         'selesai' => $lulus,
                         'nilai_kuis' => $nilaiTerbaik,
                         'status' => $lulus ? 'selesai' : 'perlu_perbaikan',
+                        'total_percobaan' => $riwayatVersiAktif->count(),
+                        'progres_persen' => 100,
+                        'bisa_ulangi' => true,
+                    ];
+                } elseif ($riwayatKuis->isNotEmpty() && $totalSoal > 0) {
+                    $jumlahSoalLama = (int) $riwayatKuis->max('total_soal');
+                    $riwayatVersiLama = $riwayatKuis->where('total_soal', $jumlahSoalLama);
+                    $progresPersen = min(100, (int) floor(($jumlahSoalLama / $totalSoal) * 100));
+                    $nilaiTerbaik = (int) floor(($riwayatVersiLama->max('nilai') * $jumlahSoalLama) / $totalSoal);
+                    $progres = [
+                        'selesai' => false,
+                        'nilai_kuis' => $nilaiTerbaik,
+                        'status' => 'perlu_perbaikan',
                         'total_percobaan' => $riwayatKuis->count(),
+                        'progres_persen' => $progresPersen,
                         'bisa_ulangi' => true,
                     ];
                 }
@@ -81,7 +88,7 @@ class KuisApiController extends Controller
                 'materi_id' => $materiId,
                 'kategori' => $s->materi?->kategori ?? 'Kuis Mandiri',
                 'kkm' => $s->kkm,
-                'total_soal' => $totalSoal > 0 ? $totalSoal : 5,
+                'total_soal' => $totalSoal,
                 'estimasi_menit' => 15,
                 'published_at' => $s->published_at?->format('d M Y, H:i'),
                 'guru' => $s->guru ? [
@@ -120,11 +127,17 @@ class KuisApiController extends Controller
         $quizIds = $allPublishedSettings->pluck('id');
 
         // Hanya riwayat kuis yang membuktikan kuis benar-benar pernah dikerjakan.
+        $jumlahSoalPerKuis = $allPublishedSettings->mapWithKeys(
+            fn (KuisSettings $settings) => [$settings->id => $settings->jumlahSoal()]
+        );
         $riwayatKuis = RiwayatNilai::where('user_id', $user->id)
             ->where('user_type', $userType)
             ->whereIn('kuis_settings_id', $quizIds)
             ->where('jenis', 'kuis')
-            ->get(['kuis_settings_id', 'nilai']);
+            ->get(['kuis_settings_id', 'nilai', 'total_soal'])
+            ->filter(fn (RiwayatNilai $attempt) =>
+                $attempt->total_soal === $jumlahSoalPerKuis->get($attempt->kuis_settings_id)
+            );
         $nilaiKuisAll = $riwayatKuis
             ->groupBy('kuis_settings_id')
             ->map(fn ($attempts) => $attempts->max('nilai'));
@@ -266,14 +279,7 @@ class KuisApiController extends Controller
             'jawaban.*.jawaban' => 'required|array',
         ]);
 
-        $soalList = KuisTik::where(function ($q) use ($settings) {
-            $q->where('kuis_settings_id', $settings->id);
-            if ($settings->materi_id) {
-                $q->orWhere(function ($q2) use ($settings) {
-                    $q2->where('materi_id', $settings->materi_id)->whereNull('kuis_settings_id');
-                });
-            }
-        })->get();
+        $soalList = $settings->soalAktif()->get();
 
         $soalMap = $soalList->keyBy('id');
 
@@ -404,7 +410,7 @@ class KuisApiController extends Controller
         $user = $request->user();
         if ($user) {
             $userType = get_class($user);
-            DB::transaction(function () use ($user, $userType, $settings, $nilaiAkhir) {
+            DB::transaction(function () use ($user, $userType, $settings, $nilaiAkhir, $soalList) {
                 $materiId = $this->resolveMateriId($settings);
 
                 if ($materiId) {
@@ -420,6 +426,7 @@ class KuisApiController extends Controller
                         'user_type' => $userType,
                         'materi_id' => $materiId,
                         'kuis_settings_id' => $settings->id,
+                        'total_soal' => $soalList->count(),
                         'jenis' => 'kuis',
                         'nilai' => $nilaiAkhir,
                         'percobaan_ke' => $jumlahRiwayat + 1,
@@ -429,6 +436,7 @@ class KuisApiController extends Controller
                         ->where('user_type', $userType)
                         ->where('kuis_settings_id', $settings->id)
                         ->where('jenis', 'kuis')
+                        ->where('total_soal', $soalList->count())
                         ->max('nilai');
                     $lulusTerbaik = $nilaiTerbaik >= $settings->kkm;
 

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Guru;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -11,16 +13,16 @@ class PengaturanController extends Controller
 {
     /**
      * POST /pengaturan/profil
-     * Update profil guru: nama, nip, sekolah, mata_pelajaran, no_hp,
+     * Update profil guru: nama, sekolah, mata_pelajaran, no_hp,
      * tahun_ajaran, semester, foto_profil.
      */
     public function updateProfil(Request $request)
     {
+        /** @var Guru $guru */
         $guru = Auth::guard('guru')->user();
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'nip' => 'required|string|max:50|unique:gurus,nip,'.$guru->id.'|regex:/^[0-9]+$/',
             'sekolah' => 'nullable|string|max:255',
             'mata_pelajaran' => 'nullable|string|max:100',
             'no_hp' => 'nullable|string|max:15|regex:/^[0-9]+$/',
@@ -28,16 +30,14 @@ class PengaturanController extends Controller
             'semester' => 'required|in:Ganjil,Genap',
             'foto' => 'nullable|image|mimes:jpeg,jpg,png,gif,webp|max:2048',
         ], [
-            'nip.unique' => 'NIP sudah digunakan oleh akun lain.',
-            'nip.regex' => 'NIP hanya boleh berisi angka.',
             'no_hp.regex' => 'No. HP hanya boleh berisi angka.',
         ]);
 
         // Upload foto profil
         if ($request->hasFile('foto')) {
-            // Hapus foto lama kalau ada
-            if ($guru->foto_profil) {
-                Storage::disk('public')->delete($guru->foto_profil);
+            $existingFoto = $guru->getAttribute('foto_profil');
+            if (\is_string($existingFoto) && $existingFoto !== '') {
+                Storage::disk('public')->delete($existingFoto);
             }
             $validated['foto_profil'] = $request->file('foto')->store('profil/guru', 'public');
         }
@@ -45,15 +45,19 @@ class PengaturanController extends Controller
 
         $guru->update($validated);
 
+        /** @var FilesystemAdapter $publicDisk */
+        $publicDisk = Storage::disk('public');
+        $fotoPath = $validated['foto_profil'] ?? $guru->getAttribute('foto_profil');
+
         return response()->json([
             'success' => true,
             'message' => 'Profil berhasil diperbarui.',
-            'foto_url' => $guru->foto_profil
-                ? Storage::disk('public')->url($guru->foto_profil)
+            'foto_url' => \is_string($fotoPath) && $fotoPath !== ''
+                ? $publicDisk->url($fotoPath)
                 : null,
-            'name' => $guru->name,
-            'tahun_ajaran' => $guru->tahun_ajaran,
-            'semester' => $guru->semester,
+            'name' => $validated['name'],
+            'tahun_ajaran' => $validated['tahun_ajaran'],
+            'semester' => $validated['semester'],
         ]);
     }
 
@@ -63,9 +67,10 @@ class PengaturanController extends Controller
      */
     public function updatePassword(Request $request)
     {
+        /** @var Guru $guru */
         $guru = Auth::guard('guru')->user();
 
-        $request->validate([
+        $validated = $request->validate([
             'current_password' => 'required|string',
             'password' => 'required|string|min:8|confirmed',
         ], [
@@ -73,18 +78,18 @@ class PengaturanController extends Controller
             'password.min' => 'Password baru minimal 8 karakter.',
         ]);
 
-        if (! Hash::check($request->current_password, $guru->password)) {
+        if (! Hash::check($validated['current_password'], $guru->getAuthPassword())) {
             return response()->json([
                 'success' => false,
-                'message' => 'Password lama salah.',
+                'message' => 'Password saat ini salah.',
             ], 422);
         }
 
-        $guru->update(['password' => $request->password]);
+        $guru->update(['password' => $validated['password']]);
 
         return response()->json([
             'success' => true,
-            'message' => 'Password berhasil diubah.',
+            'message' => 'Password berhasil diperbarui.',
         ]);
     }
 }

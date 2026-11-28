@@ -35,8 +35,9 @@
             <input type="hidden" id="s-settings-id" value="{{ $settings?->id ?? '' }}"/>
 
             {{-- Lock banner saat published --}}
-            @if($settings && $settings->isPublished())
-            <div class="flex items-center gap-space-xs p-space-sm rounded-xl bg-tertiary/10 border border-tertiary/20 mb-space-sm">
+            @if($settings)
+            <div id="settings-published-alert"
+                class="{{ $settings->isPublished() ? 'flex' : 'hidden' }} items-center gap-space-xs p-space-sm rounded-xl bg-tertiary/10 border border-tertiary/20 mb-space-sm">
                 <span class="material-symbols-outlined text-tertiary text-[18px]">lock</span>
                 <div class="flex flex-col">
                     <span class="font-body-sm text-body-sm text-tertiary font-semibold">Kuis sedang aktif</span>

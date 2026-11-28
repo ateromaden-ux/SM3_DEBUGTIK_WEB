@@ -217,6 +217,7 @@ class StudentIntegrationTest extends TestCase
             'user_type' => Student::class,
             'materi_id' => $this->materi->id,
             'kuis_settings_id' => $this->kuisSettings->id,
+            'total_soal' => 1,
             'jenis' => 'kuis',
             'nilai' => 0,
             'percobaan_ke' => 1,
@@ -259,6 +260,7 @@ class StudentIntegrationTest extends TestCase
                 'user_type' => Student::class,
                 'materi_id' => $this->materi->id,
                 'kuis_settings_id' => $this->kuisSettings->id,
+                'total_soal' => 1,
                 'jenis' => 'kuis',
                 'nilai' => $score,
                 'percobaan_ke' => $index + 1,
@@ -301,6 +303,7 @@ class StudentIntegrationTest extends TestCase
             'user_type' => Student::class,
             'materi_id' => $this->materi->id,
             'kuis_settings_id' => $this->kuisSettings->id,
+            'total_soal' => 1,
             'jenis' => 'kuis',
             'nilai' => 90,
             'percobaan_ke' => 1,
@@ -337,6 +340,72 @@ class StudentIntegrationTest extends TestCase
             ->assertJsonPath('data.kuis_selesai', 1)
             ->assertJsonPath('data.total_kuis', 2)
             ->assertJsonPath('data.nilai_rerata_kuis', 90);
+    }
+
+    public function test_adding_quiz_questions_reduces_old_progress_and_requires_a_new_attempt(): void
+    {
+        $student = Student::create([
+            'name' => 'Siswa Kuis Diperbarui',
+            'email' => 'kuis-diperbarui@debugtik.test',
+            'password' => 'password123',
+            'active' => true,
+        ]);
+        RiwayatNilai::create([
+            'user_id' => $student->id,
+            'user_type' => Student::class,
+            'materi_id' => $this->materi->id,
+            'kuis_settings_id' => $this->kuisSettings->id,
+            'total_soal' => 1,
+            'jenis' => 'kuis',
+            'nilai' => 100,
+            'percobaan_ke' => 1,
+        ]);
+
+        $token = $student->createApiToken('test');
+        $this->getJson('/api/kuis/daftar', [
+            'Authorization' => 'Bearer '.$token,
+        ])->assertOk()
+            ->assertJsonPath('data.0.progres.selesai', true);
+
+        $this->actingAs($this->guru, 'guru')
+            ->postJson(route('api.kuis.unpublish', $this->kuisSettings))
+            ->assertOk();
+
+        $this->actingAs($this->guru, 'guru')
+            ->postJson(route('api.kuis.store'), [
+                'kuis_settings_id' => $this->kuisSettings->id,
+                'pertanyaan' => 'Soal tambahan?',
+                'tipe' => 'pilihan_ganda',
+                'opsi_jawaban' => ['A', 'B'],
+                'kunci_jawaban' => ['A'],
+                'poin' => 100,
+            ])
+            ->assertCreated();
+
+        $this->actingAs($this->guru, 'guru')
+            ->postJson(route('api.kuis.publish', $this->kuisSettings))
+            ->assertOk();
+
+        $this->getJson('/api/kuis/daftar', [
+            'Authorization' => 'Bearer '.$token,
+        ])->assertOk()
+            ->assertJsonPath('data.0.total_soal', 2)
+            ->assertJsonPath('data.0.progres.selesai', false)
+            ->assertJsonPath('data.0.progres.nilai_kuis', 50)
+            ->assertJsonPath('data.0.progres.progres_persen', 50)
+            ->assertJsonPath('data.0.progres.total_percobaan', 1);
+
+        $this->getJson('/api/kuis/rekap', [
+            'Authorization' => 'Bearer '.$token,
+        ])->assertOk()
+            ->assertJsonPath('data.tuntas_kuis', 0)
+            ->assertJsonPath('data.skor_rerata', 0);
+
+        $this->getJson('/api/student/auth/progres-belajar', [
+            'Authorization' => 'Bearer '.$token,
+        ])->assertOk()
+            ->assertJsonPath('data.kuis_selesai', 0)
+            ->assertJsonPath('data.nilai_rerata_kuis', 0);
     }
 
     public function test_quiz_summary_teacher_filter_excludes_lab_admin_without_deleting_account(): void
@@ -485,6 +554,12 @@ class StudentIntegrationTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('data.nilai_akhir', 0)
             ->assertJsonPath('data.hasil_per_soal.0.benar', false);
+
+        $this->assertDatabaseHas('riwayat_nilai', [
+            'user_id' => $student->id,
+            'kuis_settings_id' => $this->kuisSettings->id,
+            'total_soal' => 1,
+        ]);
     }
 
     public function test_multiple_answer_requires_exactly_all_correct_options(): void

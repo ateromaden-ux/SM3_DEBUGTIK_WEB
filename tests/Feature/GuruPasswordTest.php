@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Guru;
 use App\Models\SuperAdmin;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class GuruPasswordTest extends TestCase
@@ -34,12 +35,12 @@ class GuruPasswordTest extends TestCase
 
         $guru = Guru::where('email', 'guru-baru@test.com')->firstOrFail();
         $this->assertSame('teacher', $guru->role);
-        $this->assertTrue(\Hash::check('password123', $guru->password));
+        $this->assertTrue(Hash::check('password123', $guru->password));
     }
 
     public function test_admin_can_change_guru_password()
     {
-        $admin = SuperAdmin::create(['username' => 'admin', 'password' => \Hash::make('password')]);
+        $admin = SuperAdmin::create(['username' => 'admin', 'password' => Hash::make('password')]);
         $guru = Guru::create([
             'name' => 'Guru Test',
             'email' => 'guru@test.com',
@@ -56,6 +57,6 @@ class GuruPasswordTest extends TestCase
             ])
             ->assertJson(['success' => true]);
 
-        $this->assertTrue(\Hash::check('newpassword123', $guru->fresh()->password));
+        $this->assertTrue(Hash::check('newpassword123', $guru->fresh()->password));
     }
 }

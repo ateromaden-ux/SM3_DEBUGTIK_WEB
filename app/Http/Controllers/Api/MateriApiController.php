@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Attachment;
 use App\Models\MateriBelajar;
 use App\Models\ProgresBaca;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class MateriApiController extends Controller
 {
@@ -66,6 +68,98 @@ class MateriApiController extends Controller
         ]);
     }
 
+    /**
+     * GET /api/materi/{materi}/attachments/{attachment}
+     * Streaming inline image or DOCX for the mobile reader.
+     */
+    public function viewAttachment(MateriBelajar $materi, Attachment $attachment)
+    {
+        return $this->streamAttachment($materi, $attachment, false);
+    }
+
+    /**
+     * GET /api/materi/{materi}/attachments/{attachment}/download
+     */
+    public function downloadAttachment(MateriBelajar $materi, Attachment $attachment)
+    {
+        return $this->streamAttachment($materi, $attachment, true);
+    }
+
+    private function streamAttachment(MateriBelajar $materi, Attachment $attachment, bool $download)
+    {
+        if (! $materi->published
+            || $attachment->attachable_type !== MateriBelajar::class
+            || (int) $attachment->attachable_id !== (int) $materi->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Berkas lampiran tidak ditemukan pada materi ini.',
+            ], 404);
+        }
+
+        if ($download && ! $attachment->boleh_unduh) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Guru tidak mengizinkan pengunduhan untuk berkas ini.',
+            ], 403);
+        }
+
+        $mimeType = strtolower((string) $attachment->mime_type);
+        $extension = strtolower(pathinfo($attachment->nama_file, PATHINFO_EXTENSION));
+        if ($extension === 'docx'
+            && in_array($mimeType, [
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                'application/zip',
+                'application/octet-stream',
+            ], true)) {
+            $mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+        }
+        $allowedMimeTypes = [
+            'image/jpeg',
+            'image/png',
+            'image/gif',
+            'image/webp',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        ];
+
+        if (! in_array($mimeType, $allowedMimeTypes, true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Format berkas tidak didukung.',
+            ], 415);
+        }
+
+        $disk = Storage::disk($attachment->disk);
+        if (! $disk->exists($attachment->path)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Berkas lampiran tidak ditemukan di server.',
+            ], 404);
+        }
+
+        $filename = trim(str_replace(["\r", "\n"], '', $attachment->nama_file));
+        $disposition = $download ? 'attachment' : 'inline';
+        $size = $disk->size($attachment->path);
+
+        return response()->stream(function () use ($disk, $attachment) {
+            $stream = $disk->readStream($attachment->path);
+            if (! is_resource($stream)) {
+                throw new \RuntimeException('Tidak dapat membaca berkas lampiran.');
+            }
+
+            try {
+                fpassthru($stream);
+            } finally {
+                fclose($stream);
+            }
+        }, 200, [
+            'Content-Type' => $mimeType,
+            'Content-Disposition' => $disposition . "; filename*=UTF-8''" . rawurlencode($filename),
+            'Content-Length' => $size,
+            'Cache-Control' => 'private, max-age=3600',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     private function formatMateri(MateriBelajar $m, bool $withKonten = false, $user = null): array
     {
         $progress = $m->progressBelajar->first();
@@ -114,9 +208,13 @@ class MateriApiController extends Controller
                     'ukuran_readable' => $a->ukuran_readable,
                     'is_image' => $a->isImage(),
                     'is_pdf' => $a->isPdf(),
+                    'is_docx' => strtolower(pathinfo($a->nama_file, PATHINFO_EXTENSION)) === 'docx',
                     'boleh_unduh' => (bool) $a->boleh_unduh,
                     'pdf_endpoint' => $a->isPdf() ? "/api/materi/{$m->id}/pdf/{$a->id}" : null,
-                    'download_endpoint' => $a->isPdf() ? "/api/materi/{$m->id}/pdf/{$a->id}/download" : null,
+                    'view_endpoint' => $a->isPdf() ? null : "/api/materi/{$m->id}/attachments/{$a->id}",
+                    'download_endpoint' => $a->isPdf()
+                        ? "/api/materi/{$m->id}/pdf/{$a->id}/download"
+                        : "/api/materi/{$m->id}/attachments/{$a->id}/download",
                     'progres' => $a->isPdf() ? [
                         'halaman_terakhir' => $pb ? (int) $pb->halaman_terakhir : 1,
                         'total_halaman'    => $pb ? (int) $pb->total_halaman : 1,

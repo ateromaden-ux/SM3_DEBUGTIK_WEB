@@ -374,11 +374,17 @@ class StudentAuthController extends Controller
         $publishedQuizzes = \App\Models\KuisSettings::where('status', 'published')->get();
         $totalKuis = $publishedQuizzes->count();
         $quizIds = $publishedQuizzes->pluck('id');
+        $jumlahSoalPerKuis = $publishedQuizzes->mapWithKeys(
+            fn (\App\Models\KuisSettings $settings) => [$settings->id => $settings->jumlahSoal()]
+        );
         $scoresByQuiz = \App\Models\RiwayatNilai::where('user_id', $userId)
             ->where('user_type', $userType)
             ->where('jenis', 'kuis')
             ->whereIn('kuis_settings_id', $quizIds)
-            ->get(['kuis_settings_id', 'nilai'])
+            ->get(['kuis_settings_id', 'nilai', 'total_soal'])
+            ->filter(fn (\App\Models\RiwayatNilai $attempt) =>
+                $attempt->total_soal === $jumlahSoalPerKuis->get($attempt->kuis_settings_id)
+            )
             ->groupBy('kuis_settings_id')
             ->map(fn ($attempts) => $attempts->max('nilai'));
         $kuisSelesai = $scoresByQuiz->count();

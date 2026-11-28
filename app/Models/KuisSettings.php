@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class KuisSettings extends Model
@@ -62,5 +63,23 @@ class KuisSettings extends Model
     public function soal()
     {
         return $this->hasMany(KuisTik::class, 'kuis_settings_id');
+    }
+
+    public function soalAktif(): Builder
+    {
+        return KuisTik::query()->where(function (Builder $query) {
+            $query->where('kuis_settings_id', $this->id);
+            if ($this->materi_id) {
+                $query->orWhere(function (Builder $legacyQuery) {
+                    $legacyQuery->where('materi_id', $this->materi_id)
+                        ->whereNull('kuis_settings_id');
+                });
+            }
+        });
+    }
+
+    public function jumlahSoal(): int
+    {
+        return $this->soalAktif()->count();
     }
 }

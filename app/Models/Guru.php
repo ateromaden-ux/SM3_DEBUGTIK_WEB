@@ -6,6 +6,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
+/**
+ * @property string $name
+ * @property string $password
+ * @property string|null $foto_profil
+ * @property string|null $tahun_ajaran
+ * @property string|null $semester
+ */
 class Guru extends Authenticatable
 {
     use HasFactory, Notifiable;

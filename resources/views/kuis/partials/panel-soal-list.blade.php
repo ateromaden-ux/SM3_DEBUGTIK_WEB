@@ -9,18 +9,14 @@
 </div>
 
 {{-- Alert: kuis sudah published --}}
-@if($settings && $settings->isPublished())
-<div class="mx-space-sm mt-space-sm flex-shrink-0">
+@if($settings)
+<div id="published-alert"
+    class="mx-space-sm mt-space-sm flex-shrink-0 {{ $settings->isPublished() ? '' : 'hidden' }}">
     <div class="flex items-start gap-space-xs p-space-sm rounded-xl bg-error/10 border border-error/20">
         <span class="material-symbols-outlined text-error text-[18px] flex-shrink-0 mt-0.5">lock</span>
         <div class="flex flex-col gap-space-2xs">
             <span class="font-body-sm text-body-sm text-error font-semibold">Kuis sedang aktif</span>
-            <span class="font-label-badge text-label-badge text-error/80">Tidak bisa menambah atau menghapus soal selama kuis dipublish. Tarik ke Draft terlebih dahulu.</span>
-            <button onclick="unpublishKuis()"
-                class="mt-space-2xs self-start flex items-center gap-space-2xs px-space-sm py-space-2xs rounded-lg bg-error/10 hover:bg-error/20 text-error font-body-sm text-body-sm font-semibold transition-colors">
-                <span class="material-symbols-outlined text-[14px]">unpublished</span>
-                Tarik ke Draft
-            </button>
+            <span class="font-label-badge text-label-badge text-error/80">Soal terkunci saat kuis dipublish. Gunakan tombol di header untuk menariknya ke Draft.</span>
         </div>
     </div>
 </div>

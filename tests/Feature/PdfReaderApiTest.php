@@ -20,6 +20,8 @@ class PdfReaderApiTest extends TestCase
     private MateriBelajar $materi;
     private Attachment $pdfAllowed;
     private Attachment $pdfForbidden;
+    private Attachment $image;
+    private Attachment $docx;
 
     protected function setUp(): void
     {
@@ -86,6 +88,32 @@ class PdfReaderApiTest extends TestCase
             'disk'        => 'public',
             'boleh_unduh' => false,
         ]);
+
+        $imageFile = UploadedFile::fake()->image('diagram.png');
+        $imagePath = $imageFile->store('attachments/materi/' . $this->materi->id, 'public');
+        $this->image = $this->materi->attachments()->create([
+            'nama_file'   => 'diagram.png',
+            'path'        => $imagePath,
+            'mime_type'   => 'image/png',
+            'ukuran'      => 1024,
+            'disk'        => 'public',
+            'boleh_unduh' => true,
+        ]);
+
+        $docxFile = UploadedFile::fake()->create(
+            'panduan.docx',
+            10,
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        );
+        $docxPath = $docxFile->store('attachments/materi/' . $this->materi->id, 'public');
+        $this->docx = $this->materi->attachments()->create([
+            'nama_file'   => 'panduan.docx',
+            'path'        => $docxPath,
+            'mime_type'   => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'ukuran'      => 10240,
+            'disk'        => 'public',
+            'boleh_unduh' => false,
+        ]);
     }
 
     public function test_view_pdf_requires_authentication(): void
@@ -124,6 +152,55 @@ class PdfReaderApiTest extends TestCase
 
         $response->assertStatus(403)
                  ->assertJsonPath('success', false);
+    }
+
+    public function test_view_image_and_docx_inline_with_token(): void
+    {
+        $imageResponse = $this->get("/api/materi/{$this->materi->id}/attachments/{$this->image->id}", [
+            'Authorization' => "Bearer {$this->token}",
+        ]);
+        $imageResponse->assertStatus(200)
+            ->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('Content-Disposition', "inline; filename*=UTF-8''diagram.png");
+
+        $docxResponse = $this->get("/api/materi/{$this->materi->id}/attachments/{$this->docx->id}", [
+            'Authorization' => "Bearer {$this->token}",
+        ]);
+        $docxResponse->assertStatus(200)
+            ->assertHeader(
+                'Content-Type',
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+            );
+    }
+
+    public function test_download_attachment_respects_boleh_unduh(): void
+    {
+        $response = $this->getJson(
+            "/api/materi/{$this->materi->id}/attachments/{$this->docx->id}/download",
+            ['Authorization' => "Bearer {$this->token}"]
+        );
+
+        $response->assertStatus(403)
+            ->assertJsonPath('success', false);
+    }
+
+    public function test_view_attachment_fails_when_it_belongs_to_another_materi(): void
+    {
+        $materiLain = MateriBelajar::create([
+            'id_materi'         => 'MOD-TIK-02',
+            'judul'             => 'CSS Flexbox',
+            'kategori'          => 'CSS Dasar',
+            'level'             => 'Pemula',
+            'published'         => true,
+            'guru_id'           => $this->materi->guru_id,
+            'tingkat_kesulitan' => 1,
+            'estimasi_waktu'    => 0,
+        ]);
+
+        $this->getJson(
+            "/api/materi/{$materiLain->id}/attachments/{$this->image->id}",
+            ['Authorization' => "Bearer {$this->token}"]
+        )->assertStatus(404);
     }
 
     public function test_view_pdf_fails_404_for_attachment_belonging_to_another_materi(): void
@@ -206,7 +283,8 @@ class PdfReaderApiTest extends TestCase
                          'attachments' => [
                              '*' => [
                                  'id', 'nama_file', 'ukuran', 'is_pdf', 'boleh_unduh',
-                                 'pdf_endpoint', 'download_endpoint', 'progres',
+                                 'is_image', 'is_docx', 'pdf_endpoint', 'view_endpoint',
+                                 'download_endpoint', 'progres',
                              ],
                          ],
                      ],

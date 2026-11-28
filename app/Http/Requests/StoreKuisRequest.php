@@ -30,7 +30,7 @@ class StoreKuisRequest extends FormRequest
                     : Rule::unique('kuis_tik', 'pertanyaan')->where('kuis_settings_id', $kuisSettingsId),
             ],
             'tipe' => ['required', 'in:pilihan_ganda,multiple_answer,essay'],
-            'opsi_jawaban' => ['nullable', 'array', 'min:2'],
+            'opsi_jawaban' => ['nullable', 'array', 'min:2', 'max:6'],
             'kunci_jawaban' => ['required', 'array', 'min:1'],
             'kunci_jawaban.*' => ['string'],
             'penjelasan_opsi' => ['nullable', 'array'],

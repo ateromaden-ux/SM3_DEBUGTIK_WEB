@@ -1,74 +1,161 @@
-{{--
-    Sidebar navigasi — halaman Kelola Soal Kuis.
-    Variabel: $settings, $guru, $judulKuis
---}}
-<aside class="fixed left-0 top-0 h-full w-72 bg-surface-container-lowest z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-    <div class="flex flex-col">
-
-        {{-- Logo --}}
-        <div class="h-16 px-space-lg flex items-center gap-space-xs">
-            <div class="flex flex-col leading-none ml-space-xs">
-                <span class="font-headline-md text-headline-md font-bold tracking-tight text-on-surface">Debug<span class="text-primary">TIK</span></span>
-                <span class="font-label-badge text-label-badge text-outline tracking-wider uppercase mt-space-2xs">Portal Guru</span>
-            </div>
-        </div>
-
-        {{-- Breadcrumb konteks kuis --}}
-        <div class="px-space-md mt-space-xs">
-            <a href="{{ route('kelola-kuis') }}"
-               class="flex items-center gap-space-xs text-on-surface-variant hover:text-primary hover:translate-x-1 transition-transform duration-150 font-body-sm text-body-sm mb-space-xs">
-                <span class="material-symbols-outlined text-[16px]">arrow_back</span>
-                Kembali ke Kelola Kuis
-            </a>
-            <div class="p-space-sm rounded-xl border border-secondary/30 bg-secondary/5 flex flex-col gap-space-2xs">
-                <div class="flex items-center gap-space-xs">
-                    <span class="material-symbols-outlined text-secondary text-[16px]">quiz</span>
-                    <span class="font-label-badge text-label-badge uppercase text-secondary font-semibold">Soal Kuis</span>
+{{-- Sidebar navigasi utama Crisp Light Linear-Style + Motion --}}
+<aside id="app-sidebar"
+       class="fixed left-0 top-0 h-full w-64 bg-white border-r border-zinc-200/80 z-50 flex flex-col justify-between transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] select-none overflow-x-hidden">
+    <div>
+        {{-- Brand Logo + Toggle Collapse --}}
+        <div class="h-14 px-4 flex items-center justify-between border-b border-zinc-100">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-zinc-900 flex items-center justify-center text-white shrink-0">
+                    <span class="material-symbols-outlined text-[16px]">terminal</span>
                 </div>
-                <span class="font-body-sm text-body-sm font-semibold text-on-surface line-clamp-2">{{ $judulKuis }}</span>
-                <div class="flex items-center gap-space-xs mt-space-2xs">
-                    <span class="font-code-inline text-code-inline text-outline font-label-badge text-label-badge">{{ $settings->id_kuis }}</span>
-                    @if($settings->isPublished())
-                        <span class="px-2 py-0.5 rounded-full bg-tertiary/10 text-tertiary font-label-badge text-label-badge font-bold">Published</span>
-                    @else
-                        <span class="px-2 py-0.5 rounded-full bg-outline/10 text-outline font-label-badge text-label-badge">Draft</span>
-                    @endif
+                <div class="sidebar-label flex items-baseline gap-1.5 whitespace-nowrap transition-opacity duration-200">
+                    <span class="font-semibold text-[15px] tracking-tight text-zinc-900">Debug<span class="text-blue-600">TIK</span></span>
+                    <span class="font-code-inline text-[10px] px-1.5 py-0.5 rounded bg-zinc-100 text-zinc-500 border border-zinc-200/70">EDU</span>
                 </div>
             </div>
+
+            <button type="button"
+                    onclick="toggleSidebar()"
+                    title="Perkecil / Perluas Sidebar"
+                    aria-label="Toggle Sidebar"
+                    class="w-7 h-7 rounded-lg text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 flex items-center justify-center transition-colors shrink-0">
+                <span id="sidebar-collapse-icon" class="material-symbols-outlined text-[18px] transition-transform duration-300">left_panel_close</span>
+            </button>
         </div>
 
-        {{-- Navigasi --}}
-        <nav class="flex flex-col gap-space-2xs px-space-md mt-space-md">
-            <a href="{{ url('/dashboard?tab=dashboard') }}"
-               class="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface hover:translate-x-1 transition-transform duration-150">
-                <span class="material-symbols-outlined text-[20px]">space_dashboard</span>
-                <span class="font-body-md text-body-md">Dasbor Utama</span>
+        {{-- Label Section --}}
+        <div class="sidebar-section-label px-4 pt-5 pb-2 transition-opacity duration-200">
+            <span class="font-label-badge text-[10px] uppercase tracking-widest text-zinc-400 whitespace-nowrap">Workspace Guru</span>
+        </div>
+
+        {{-- Navigasi dengan Sliding Pill & Gesture Geser --}}
+        <nav id="sidebar-nav" class="relative flex flex-col gap-0.5 px-3 touch-none">
+            {{-- Indikator Aktif yang Meluncur (Sliding Pill) --}}
+            <div id="nav-sliding-pill"
+                 aria-hidden="true"
+                 class="pointer-events-none absolute left-3 right-3 rounded-lg bg-zinc-100 border border-zinc-200/80 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] opacity-0"
+                 style="top: 0; height: 36px;"></div>
+
+            <a class="nav-tab-item relative z-10 flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13.5px] font-medium text-zinc-600 hover:text-zinc-900 transition-colors"
+               href="{{ url('/dashboard?tab=dashboard') }}"
+               data-tab="dashboard"
+               data-label="Dasbor Utama"
+               title="Dasbor Utama"
+               aria-label="Navigasi ke Dasbor Utama">
+                <span class="material-symbols-outlined text-[18px] text-zinc-400 shrink-0 transition-colors">space_dashboard</span>
+                <span class="sidebar-label whitespace-nowrap transition-opacity duration-200">Dasbor Utama</span>
             </a>
 
-            <a href="{{ url('/dashboard?tab=kelola-materi') }}"
-               class="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface hover:translate-x-1 transition-transform duration-150">
-                <span class="material-symbols-outlined text-[20px]">library_books</span>
-                <span class="font-body-md text-body-md">Kelola Materi Belajar</span>
+            <a class="nav-tab-item relative z-10 flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13.5px] font-medium text-zinc-600 hover:text-zinc-900 transition-colors"
+               href="{{ url('/dashboard?tab=kelola-materi') }}"
+               data-tab="kelola-materi"
+               data-label="Kelola Materi"
+               title="Kelola Materi"
+               aria-label="Navigasi ke Kelola Materi Belajar">
+                <span class="material-symbols-outlined text-[18px] text-zinc-400 shrink-0 transition-colors">library_books</span>
+                <span class="sidebar-label whitespace-nowrap transition-opacity duration-200">Kelola Materi</span>
             </a>
 
-            {{-- Kelola Kuis — aktif di halaman ini --}}
-            <a href="{{ route('kelola-kuis') }}"
-               class="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl bg-secondary/10 text-secondary font-semibold">
-                <span class="material-symbols-outlined text-[20px]">quiz</span>
-                <span class="font-body-md text-body-md">Kelola Kuis</span>
+            {{-- Kelola Kuis (Dropdown) --}}
+            <div class="relative z-10" x-data="{ open: false }">
+                <button @click="if (document.documentElement.dataset.sidebarCollapsed === 'true') { window.location.href = '{{ route('kelola-kuis') }}'; } else { open = !open; }"
+                        type="button"
+                        title="Kelola Kuis"
+                        aria-label="Buka/tutup daftar kuis"
+                        :aria-expanded="open"
+                        class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-[13.5px] font-medium text-zinc-600 hover:bg-zinc-100/70 hover:text-zinc-900 transition-colors">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="material-symbols-outlined text-[18px] text-zinc-400 shrink-0">quiz</span>
+                        <span class="sidebar-label whitespace-nowrap transition-opacity duration-200">Kelola Kuis</span>
+                    </div>
+                    <div class="sidebar-label flex items-center gap-1.5 shrink-0 transition-opacity duration-200">
+                        <span class="font-code-inline text-[11px] bg-zinc-100 text-zinc-600 border border-zinc-200/80 px-1.5 py-0.2 rounded-md">{{ $kuisList->count() }}</span>
+                        <span class="material-symbols-outlined text-[16px] text-zinc-400 transition-transform duration-150" :class="open ? 'rotate-180' : ''">expand_more</span>
+                    </div>
+                </button>
+
+                <div x-show="open"
+                     x-transition:enter="transition ease-out duration-150"
+                     x-transition:enter-start="opacity-0 -translate-y-1"
+                     x-transition:enter-end="opacity-100 translate-y-0"
+                     x-transition:leave="transition ease-in duration-100"
+                     x-transition:leave-start="opacity-100 translate-y-0"
+                     x-transition:leave-end="opacity-0 -translate-y-1"
+                     class="sidebar-dropdown-panel mt-1 ml-3.5 pl-2.5 border-l border-zinc-200 flex flex-col gap-0.5"
+                     @click.away="open = false">
+                    <a href="{{ route('kelola-kuis') }}"
+                       class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[12.5px] text-blue-600 hover:bg-blue-50/70 transition-colors font-medium">
+                        <span class="material-symbols-outlined text-[15px]">arrow_outward</span>
+                        <span>Semua Kuis</span>
+                    </a>
+                    <div class="max-h-56 overflow-y-auto flex flex-col gap-0.5 pt-0.5">
+                        @forelse($kuisList as $kuis)
+                            <a href="{{ route('kuis.page', $kuis->id) }}"
+                               class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 transition-colors group">
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-[12.5px] font-medium truncate">{{ $kuis->nama_kuis }}</p>
+                                    @if($kuis->materi)
+                                        <p class="text-[11px] text-zinc-400 truncate">{{ $kuis->materi->judul }}</p>
+                                    @endif
+                                </div>
+                                <span class="w-1.5 h-1.5 rounded-full shrink-0 {{ $kuis->status === 'published' ? 'bg-emerald-500' : 'bg-zinc-300' }}"
+                                      title="{{ $kuis->status === 'published' ? 'Published' : 'Draft' }}"></span>
+                            </a>
+                        @empty
+                            <div class="px-2.5 py-1.5 text-zinc-400 text-[12px]">
+                                Belum ada kuis
+                            </div>
+                        @endforelse
+                    </div>
+                </div>
+            </div>
+
+            <a class="nav-tab-item relative z-10 flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13.5px] font-medium text-zinc-600 hover:text-zinc-900 transition-colors"
+               href="{{ url('/dashboard?tab=rekap') }}"
+               data-tab="rekap"
+               data-label="Rekap Nilai"
+               title="Rekap Nilai"
+               aria-label="Navigasi ke Rekap Nilai">
+                <span class="material-symbols-outlined text-[18px] text-zinc-400 shrink-0 transition-colors">monitoring</span>
+                <span class="sidebar-label whitespace-nowrap transition-opacity duration-200">Rekap Nilai</span>
             </a>
 
-            <a href="{{ url('/dashboard?tab=rekap') }}"
-               class="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface hover:translate-x-1 transition-transform duration-150">
-                <span class="material-symbols-outlined text-[20px]">assessment</span>
-                <span class="font-body-md text-body-md">Rekap Nilai & Evaluasi</span>
-            </a>
-
-            <a href="{{ url('/dashboard?tab=pengaturan') }}"
-               class="flex items-center gap-space-sm px-space-md py-space-sm rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface hover:translate-x-1 transition-transform duration-150">
-                <span class="material-symbols-outlined text-[20px]">settings</span>
-                <span class="font-body-md text-body-md">Pengaturan</span>
+            <a class="nav-tab-item relative z-10 flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13.5px] font-medium text-zinc-600 hover:text-zinc-900 transition-colors"
+               href="{{ url('/dashboard?tab=pengaturan') }}"
+               data-tab="pengaturan"
+               data-label="Pengaturan"
+               title="Pengaturan"
+               aria-label="Navigasi ke Pengaturan">
+                <span class="material-symbols-outlined text-[18px] text-zinc-400 shrink-0 transition-colors">tune</span>
+                <span class="sidebar-label whitespace-nowrap transition-opacity duration-200">Pengaturan</span>
             </a>
         </nav>
+    </div>
+
+    {{-- User Footer --}}
+    <div class="p-3 border-t border-zinc-100">
+        @php $userObj = $guru ?? Auth::user(); @endphp
+        <div class="flex items-center justify-between gap-2 px-2 py-2 rounded-lg hover:bg-zinc-50 transition-colors">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-7 h-7 rounded-full bg-zinc-900 text-white flex items-center justify-center text-xs font-semibold shrink-0 overflow-hidden">
+                    @if(!empty($userObj?->foto_profil))
+                        <img src="{{ Storage::disk('public')->url($userObj->foto_profil) }}" alt="Profil" class="w-full h-full object-cover">
+                    @else
+                        {{ strtoupper(substr($userObj->name ?? 'G', 0, 1)) }}
+                    @endif
+                </div>
+                <div class="sidebar-label flex flex-col min-w-0 transition-opacity duration-200">
+                    <span class="text-[13px] font-medium text-zinc-900 truncate">{{ $userObj->name ?? 'Guru TIK' }}</span>
+                    <span class="text-[11px] text-zinc-400 truncate">Pengajar TIK</span>
+                </div>
+            </div>
+
+            <form action="{{ route('logout') }}" method="POST" class="sidebar-label shrink-0 transition-opacity duration-200">
+                @csrf
+                <button type="submit" title="Keluar" class="p-1.5 rounded-md text-zinc-400 hover:text-red-600 hover:bg-red-50 transition-colors">
+                    <span class="material-symbols-outlined text-[17px] block">logout</span>
+                </button>
+            </form>
+        </div>
     </div>
 </aside>

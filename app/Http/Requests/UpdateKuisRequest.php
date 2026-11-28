@@ -26,7 +26,7 @@ class UpdateKuisRequest extends FormRequest
                     : Rule::unique('kuis_tik', 'pertanyaan')->ignore($kuis->id)->where('kuis_settings_id', $kuis->kuis_settings_id),
             ],
             'tipe' => ['sometimes', 'in:pilihan_ganda,multiple_answer,essay'],
-            'opsi_jawaban' => ['nullable', 'array', 'min:2'],
+            'opsi_jawaban' => ['nullable', 'array', 'min:2', 'max:6'],
             'kunci_jawaban' => ['sometimes', 'required', 'array', 'min:1'],
             'kunci_jawaban.*' => ['string'],
             'penjelasan_opsi' => ['nullable', 'array'],
