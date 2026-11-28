@@ -91,7 +91,7 @@ class StoreKuisRequest extends FormRequest
             $existingSoal = $query->where('tipe', '!=', 'essay')->get();
 
             // Hitung distribusi kunci jawaban yang sudah ada
-            $distribusi = [0 => 0, 1 => 0, 2 => 0, 3 => 0]; // index 0=A, 1=B, 2=C, 3=D
+            $distribusi = [0 => 0, 1 => 0, 2 => 0, 3 => 0, 4 => 0, 5 => 0]; // A-F
 
             foreach ($existingSoal as $soal) {
                 $opsi = $soal->opsi_jawaban ?? [];
@@ -99,7 +99,7 @@ class StoreKuisRequest extends FormRequest
                 
                 foreach ($kunci as $k) {
                     $idx = array_search($k, $opsi);
-                    if ($idx !== false && $idx < 4) {
+                    if ($idx !== false && $idx < 6) {
                         $distribusi[$idx]++;
                     }
                 }
@@ -107,7 +107,7 @@ class StoreKuisRequest extends FormRequest
 
             // Tambahkan soal baru ke distribusi
             foreach ($kunciIndex as $idx) {
-                if ($idx < 4) {
+                if ($idx < 6) {
                     $distribusi[$idx]++;
                 }
             }
@@ -119,7 +119,7 @@ class StoreKuisRequest extends FormRequest
             $persentase = ($maxDistribusi / $totalSoal) * 100;
 
             if ($totalSoal >= 5 && $persentase > 60) {
-                $huruf = ['A', 'B', 'C', 'D'];
+                $huruf = ['A', 'B', 'C', 'D', 'E', 'F'];
                 $dominanIndex = array_search($maxDistribusi, $distribusi);
                 $validator->errors()->add(
                     'kunci_jawaban',

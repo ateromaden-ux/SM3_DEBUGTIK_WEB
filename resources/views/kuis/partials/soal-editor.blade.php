@@ -120,15 +120,27 @@ Variabel: $materi
             {{-- Zona opsi jawaban (Pilihan Ganda / Multi) --}}
             <div id="opsi-section" class="flex-1 px-space-xl py-space-lg">
                 <div class="max-w-3xl mx-auto flex flex-col gap-space-md h-full">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between gap-space-sm">
                         <span class="font-label-badge text-label-badge uppercase text-outline" id="opsi-hint">Klik tile
                             untuk tandai jawaban benar</span>
+                        <div class="flex items-center gap-space-xs">
+                            <button type="button" id="opsi-remove" onclick="removeOpsiJawaban()"
+                                class="hidden items-center gap-space-2xs px-space-sm py-space-xs rounded-lg border border-outline-variant/40 text-outline hover:border-error hover:text-error hover:bg-error/5 transition-colors font-body-sm text-body-sm">
+                                <span class="material-symbols-outlined text-[16px]">remove_circle</span>
+                                Kurangi
+                            </button>
+                            <button type="button" id="opsi-add" onclick="addOpsiJawaban()"
+                                class="flex items-center gap-space-2xs px-space-sm py-space-xs rounded-lg border border-outline-variant/40 text-outline hover:border-secondary hover:text-secondary hover:bg-secondary/5 transition-colors font-body-sm text-body-sm">
+                                <span class="material-symbols-outlined text-[16px]">add_circle</span>
+                                Tambah
+                            </button>
+                        </div>
                     </div>
 
-                    {{-- Grid 2x2 tile opsi --}}
+                    {{-- Opsi jawaban bawaan A-D, opsi E/F ditambahkan saat diperlukan --}}
                     <div class="grid grid-cols-2 gap-space-md flex-1" id="opsi-grid">
-                        @foreach(['A', 'B', 'C', 'D', 'E'] as $huruf)
-                            <div class="opsi-tile group relative flex flex-col rounded-2xl border-2 border-outline-variant/30 bg-surface-container-lowest hover:border-outline-variant transition-all cursor-pointer overflow-hidden"
+                        @foreach(['A', 'B', 'C', 'D', 'E', 'F'] as $huruf)
+                            <div class="opsi-tile group relative flex flex-col rounded-2xl border-2 border-outline-variant/30 bg-surface-container-lowest hover:border-outline-variant transition-all cursor-pointer overflow-hidden {{ in_array($huruf, ['E', 'F']) ? 'hidden' : '' }}"
                                 id="tile-{{ strtolower($huruf) }}" onclick="toggleOpsiKunci('{{ $huruf }}')">
 
                                 {{-- Badge huruf + checkmark --}}

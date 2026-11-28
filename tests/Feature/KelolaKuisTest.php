@@ -15,6 +15,44 @@ class KelolaKuisTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_dashboard_counts_published_and_draft_quizzes_for_the_teacher(): void
+    {
+        $guru = $this->createGuru('dashboard');
+        $otherTeacher = $this->createGuru('dashboard-other');
+
+        KuisSettings::create([
+            'guru_id' => $guru->id,
+            'nama_kuis' => 'Kuis Aktif Standalone',
+            'id_kuis' => 'KUIS-AKTIF',
+            'kkm' => 70,
+            'status' => 'published',
+        ]);
+        KuisSettings::create([
+            'guru_id' => $guru->id,
+            'nama_kuis' => 'Kuis Belum Dipublish',
+            'id_kuis' => 'KUIS-DRAFT',
+            'kkm' => 70,
+            'status' => 'draft',
+        ]);
+        KuisSettings::create([
+            'guru_id' => $otherTeacher->id,
+            'nama_kuis' => 'Kuis Guru Lain',
+            'id_kuis' => 'KUIS-LAIN',
+            'kkm' => 70,
+            'status' => 'published',
+        ]);
+
+        $this->actingAs($guru, 'guru')
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertViewHas('totalPenugasan', 1)
+            ->assertViewHas('metrics', fn (array $metrics) =>
+                $metrics['total_kuis'] === 1
+                && $metrics['total_kuis_draft'] === 1
+            )
+            ->assertSee('Kuis Belum Dipublish');
+    }
+
     public function test_teacher_can_delete_quiz_with_its_questions_and_attachments(): void
     {
         Storage::fake('public');

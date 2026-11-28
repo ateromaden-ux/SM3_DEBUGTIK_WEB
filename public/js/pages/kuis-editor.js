@@ -50,7 +50,7 @@ function setTipe(tipe) {
     essaySection.classList.toggle('hidden', !isEssay);
     essaySection.classList.toggle('flex', isEssay);
 
-    ['a', 'b', 'c', 'd', 'e'].forEach(h => {
+    ['a', 'b', 'c', 'd', 'e', 'f'].forEach(h => {
         const badge = document.getElementById(`badge-${h}`);
         if (!badge) return;
         if (isMulti) { badge.classList.remove('rounded-xl'); badge.classList.add('rounded-md'); }
@@ -70,8 +70,54 @@ function setTipe(tipe) {
 function onTipeChange() { setTipe(document.getElementById('f-tipe').value); }
 
 function clearKunci() {
-    ['a', 'b', 'c', 'd', 'e'].forEach(h => _deselect(h));
+    ['a', 'b', 'c', 'd', 'e', 'f'].forEach(h => _deselect(h));
     document.getElementById('f-kunci').value = '';
+}
+
+function setJumlahOpsi(count) {
+    const safeCount = Math.max(4, Math.min(6, Number(count) || 4));
+    ['a', 'b', 'c', 'd', 'e', 'f'].forEach((h, index) => {
+        const tile = document.getElementById(`tile-${h}`);
+        if (!tile) return;
+        if (index >= safeCount) {
+            tile.classList.add('hidden');
+            _deselect(h);
+            document.getElementById(`opsi-${h}`).value = '';
+            document.getElementById(`penj-${h}`).value = '';
+            removeOpsiImage(h);
+        } else {
+            tile.classList.remove('hidden');
+        }
+    });
+
+    const addButton = document.getElementById('opsi-add');
+    const removeButton = document.getElementById('opsi-remove');
+    if (addButton) {
+        addButton.classList.toggle('hidden', safeCount >= 6);
+        addButton.classList.toggle('flex', safeCount < 6);
+    }
+    if (removeButton) {
+        removeButton.classList.toggle('hidden', safeCount <= 4);
+        removeButton.classList.toggle('flex', safeCount > 4);
+    }
+}
+
+function addOpsiJawaban() {
+    const shown = ['a', 'b', 'c', 'd', 'e', 'f'].filter(h =>
+        !document.getElementById(`tile-${h}`)?.classList.contains('hidden')
+    ).length;
+    if (shown >= 6) return;
+    setJumlahOpsi(shown + 1);
+    const next = ['a', 'b', 'c', 'd', 'e', 'f'][shown];
+    document.getElementById(`opsi-${next}`)?.focus();
+}
+
+function removeOpsiJawaban() {
+    const shown = ['a', 'b', 'c', 'd', 'e', 'f'].filter(h =>
+        !document.getElementById(`tile-${h}`)?.classList.contains('hidden')
+    ).length;
+    if (shown <= 4) return;
+    setJumlahOpsi(shown - 1);
 }
 
 function _select(hl) {
@@ -112,7 +158,7 @@ function toggleOpsiKunci(huruf) {
         document.getElementById('f-kunci').value = JSON.stringify([huruf]);
     } else {
         if (isOn) { _deselect(hl); } else { _select(hl); }
-        const selected = ['A', 'B', 'C', 'D', 'E'].filter(h => {
+        const selected = ['A', 'B', 'C', 'D', 'E', 'F'].filter(h => {
             const t = document.getElementById(`tile-${h.toLowerCase()}`);
             return t && t.classList.contains('border-tertiary');
         });
@@ -184,7 +230,8 @@ function loadSoalToForm(id) {
         const penj = Array.isArray(soal.penjelasan_opsi)
             ? soal.penjelasan_opsi
             : (soal.penjelasan_opsi ? JSON.parse(soal.penjelasan_opsi) : []);
-        ['a', 'b', 'c', 'd', 'e'].forEach((h, i) => {
+        setJumlahOpsi(Math.max(4, opsi.length));
+        ['a', 'b', 'c', 'd', 'e', 'f'].forEach((h, i) => {
             const oEl = document.getElementById(`opsi-${h}`);
             const pEl = document.getElementById(`penj-${h}`);
             if (oEl) oEl.value = opsi[i] || '';
@@ -194,9 +241,9 @@ function loadSoalToForm(id) {
         const kunci = Array.isArray(soal.kunci_jawaban)
             ? soal.kunci_jawaban
             : (soal.kunci_jawaban ? JSON.parse(soal.kunci_jawaban) : []);
-        const hurufIdx = { A: 0, B: 1, C: 2, D: 3, E: 4 };
+        const hurufIdx = { A: 0, B: 1, C: 2, D: 3, E: 4, F: 5 };
         kunci.forEach(k => {
-            const huruf = ['A', 'B', 'C', 'D', 'E'].find(h => h === k || opsi[hurufIdx[h]] === k);
+            const huruf = ['A', 'B', 'C', 'D', 'E', 'F'].find(h => h === k || opsi[hurufIdx[h]] === k);
             if (huruf) { _select(huruf.toLowerCase()); }
         });
         document.getElementById('f-kunci').value = JSON.stringify(kunci);
@@ -226,6 +273,7 @@ function resetForm() {
     document.querySelectorAll('.dup-hint').forEach(el => { el.textContent = ''; });
     clearSoalAttachments();
     clearOpsiImages();
+    setJumlahOpsi(4);
     setTipe('pilihan_ganda');
 }
 
@@ -248,7 +296,7 @@ function handleSimpan(e) {
     let opsi = null, penj = null, kunci = [''];
 
     if (tipe !== 'essay') {
-        const opsiByHuruf = ['a', 'b', 'c', 'd', 'e'].map(h => ({
+        const opsiByHuruf = ['a', 'b', 'c', 'd', 'e', 'f'].map(h => ({
             huruf: h.toUpperCase(),
             teks: document.getElementById(`opsi-${h}`)?.value.trim() || '',
             penjelasan: document.getElementById(`penj-${h}`)?.value.trim() || '',
@@ -317,7 +365,7 @@ function handleSimpan(e) {
             if (data.success) {
                 showToast(isEdit ? 'Soal diperbarui' : 'Soal disimpan: ' + data.data.id_soal);
                 if (_soalPendingFiles.length)                                { await uploadSoalAttachments(data.data.id); }
-                if (['a', 'b', 'c', 'd', 'e'].some(h => _opsiPendingImages[h])) { await uploadOpsiImages(data.data.id); }
+                if (['a', 'b', 'c', 'd', 'e', 'f'].some(h => _opsiPendingImages[h])) { await uploadOpsiImages(data.data.id); }
                 updateSoalData(data.data, isEdit);
                 if (!isEdit) {
                     const disp = document.getElementById('f-id-soal-display');
@@ -679,8 +727,8 @@ function toggleMateriDropdown() {}
 function toggleMateriSub() {}
 
 // ─── GAMBAR OPSI JAWABAN ──────────────────────────────────────────────────────
-const _opsiPendingImages = { a: null, b: null, c: null, d: null, e: null };
-const _opsiSavedImages   = { a: null, b: null, c: null, d: null, e: null };
+const _opsiPendingImages = { a: null, b: null, c: null, d: null, e: null, f: null };
+const _opsiSavedImages   = { a: null, b: null, c: null, d: null, e: null, f: null };
 
 function handleOpsiImage(huruf, input) {
     const file = input.files[0];
@@ -716,12 +764,12 @@ function removeOpsiImage(huruf) {
 }
 
 async function uploadOpsiImages(soalId) {
-    const populatedOptions = ['a', 'b', 'c', 'd', 'e'].filter(h =>
+    const populatedOptions = ['a', 'b', 'c', 'd', 'e', 'f'].filter(h =>
         document.getElementById(`opsi-${h}`)?.value.trim() ||
         _opsiPendingImages[h] ||
         _opsiSavedImages[h]
     );
-    for (const huruf of ['a', 'b', 'c', 'd', 'e']) {
+    for (const huruf of ['a', 'b', 'c', 'd', 'e', 'f']) {
         const file = _opsiPendingImages[huruf];
         if (!file) { continue; }
         const ext     = file.name.split('.').pop();
@@ -743,15 +791,18 @@ async function uploadOpsiImages(soalId) {
 }
 
 function loadOpsiImages(soalId) {
-    ['a', 'b', 'c', 'd', 'e'].forEach(h => { _opsiSavedImages[h] = null; removeOpsiImage(h); });
+    ['a', 'b', 'c', 'd', 'e', 'f'].forEach(h => { _opsiSavedImages[h] = null; removeOpsiImage(h); });
     fetch(`/api/attachment/soal/${soalId}`, { headers: { 'X-CSRF-TOKEN': CSRF } })
         .then(r => r.json())
         .then(data => {
             if (!data.success) { return; }
             data.data.forEach(att => {
-                const match = att.nama_file.match(/^opsi-([ABCDE])-/i);
+                const match = att.nama_file.match(/^opsi-([ABCDEF])-/i);
                 if (match) {
                     const huruf = match[1].toLowerCase();
+                    if (document.getElementById(`tile-${huruf}`)?.classList.contains('hidden')) {
+                        return;
+                    }
                     _opsiSavedImages[huruf] = att.url;
                     _showOpsiImagePreview(huruf, att.url);
                 }
@@ -760,7 +811,7 @@ function loadOpsiImages(soalId) {
 }
 
 function clearOpsiImages() {
-    ['a', 'b', 'c', 'd', 'e'].forEach(h => removeOpsiImage(h));
+    ['a', 'b', 'c', 'd', 'e', 'f'].forEach(h => removeOpsiImage(h));
 }
 
 // ─── ATTACHMENT SOAL ──────────────────────────────────────────────────────────

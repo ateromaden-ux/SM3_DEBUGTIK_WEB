@@ -45,8 +45,8 @@
             ],
             [
                 'icon' => 'quiz',
-                'label' => 'Total Kuis',
-                'value' => $metrics['total_kuis'],
+                'label' => 'Kuis Belum Dipublish',
+                'value' => $metrics['total_kuis_draft'] ?? 0,
                 'bg' => '#ffdad6',
                 'iconBg' => 'rgba(186,26,26,0.1)',
                 'iconColor' => '#ba1a1a',

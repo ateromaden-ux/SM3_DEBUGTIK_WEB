@@ -18,9 +18,9 @@ class DashboardController extends Controller
 
         // Stats untuk dashboard
         $totalModul = MateriBelajar::where('published', true)->count();
-        // Penugasan aktif = kuis yang sudah published milik guru ini
+        // Penugasan aktif = semua kuis published milik guru ini
         $totalPenugasan = KuisSettings::where('status', 'published')
-            ->whereHas('materi', fn ($q) => $q->where('guru_id', $guru->id))
+            ->where('guru_id', $guru->id)
             ->count();
         $totalSiswa = $studentDirectory->activeCount();
 
@@ -46,6 +46,9 @@ class DashboardController extends Controller
             'total_modul' => $materiList->count(),
             'total_kuis' => KuisSettings::where('guru_id', $guru->id)
                 ->where('status', 'published')
+                ->count(),
+            'total_kuis_draft' => KuisSettings::where('guru_id', $guru->id)
+                ->where('status', 'draft')
                 ->count(),
             'total_siswa' => $totalSiswa,
         ];
