@@ -85,6 +85,53 @@ class KelolaKuisTest extends TestCase
         $this->assertFalse(Storage::disk('public')->exists($path));
     }
 
+    public function test_teacher_can_enable_and_disable_quiz_shuffle_settings(): void
+    {
+        [$guru, $settings] = $this->createQuiz();
+
+        $this->actingAs($guru, 'guru')
+            ->postJson(route('api.kuis.settings'), [
+                'settings_id' => $settings->id,
+                'nama_kuis' => $settings->nama_kuis,
+                'kkm' => $settings->kkm,
+                'acak_soal' => true,
+                'acak_jawaban' => true,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.acak_soal', true)
+            ->assertJsonPath('data.acak_jawaban', true);
+
+        $this->actingAs($guru, 'guru')
+            ->postJson(route('api.kuis.settings'), [
+                'settings_id' => $settings->id,
+                'nama_kuis' => $settings->nama_kuis,
+                'kkm' => $settings->kkm,
+                'acak_soal' => false,
+                'acak_jawaban' => false,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.acak_soal', false)
+            ->assertJsonPath('data.acak_jawaban', false);
+
+        $this->assertDatabaseHas('kuis_settings', [
+            'id' => $settings->id,
+            'acak_soal' => false,
+            'acak_jawaban' => false,
+        ]);
+    }
+
+    public function test_quiz_player_receives_saved_shuffle_settings(): void
+    {
+        [$guru, $settings] = $this->createQuiz();
+        $settings->update(['acak_soal' => true, 'acak_jawaban' => true]);
+
+        $this->actingAs($guru, 'guru')
+            ->get(route('kuis.play', $settings->materi_id))
+            ->assertOk()
+            ->assertSee('kuisPlayer(', false)
+            ->assertSee('true, true', false);
+    }
+
     public function test_published_quiz_blocks_question_and_settings_mutations(): void
     {
         [$guru, $settings, $soal] = $this->createQuiz();

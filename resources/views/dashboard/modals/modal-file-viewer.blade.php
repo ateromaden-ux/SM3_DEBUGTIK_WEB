@@ -2,7 +2,9 @@
     Modal: Lihat File Lampiran Materi
     Dipanggil via JS: lihatFileLampiran(materiId, judulMateri)
 --}}
-<div id="file-viewer-modal" class="fixed inset-0 z-[100] bg-inverse-surface/40 backdrop-blur-sm hidden items-center justify-center p-space-md">
+<div id="file-viewer-modal"
+    data-attachment-list-url="{{ route('api.attachment.materi.get', ['materi' => '__MATERI__'], false) }}"
+    class="fixed inset-0 z-[100] bg-inverse-surface/40 backdrop-blur-sm hidden items-center justify-center p-space-md">
     <div class="bg-surface-container-lowest rounded-2xl max-w-4xl w-full shadow-xl flex flex-col max-h-[90vh]">
 
         {{-- Header --}}

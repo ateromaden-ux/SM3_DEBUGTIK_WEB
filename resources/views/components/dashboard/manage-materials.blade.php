@@ -98,10 +98,10 @@
 
         @if($materiList->count() > 0)
         <div class="border-t border-zinc-100 px-5 py-2.5 bg-zinc-50/40">
-            <button type="button" onclick="switchTab('kelola-materi')"
+            <a href="{{ route('dashboard', ['tab' => 'kelola-materi']) }}"
                 class="w-full text-center text-[12.5px] text-zinc-600 hover:text-zinc-900 font-medium transition-colors py-0.5">
                 Lihat Semua Materi →
-            </button>
+            </a>
         </div>
         @endif
     </div>

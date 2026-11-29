@@ -21,21 +21,29 @@ class AttachmentController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => $materi->attachments()->get()->map(fn ($a) => [
-                'id'              => $a->id,
-                'nama_file'       => $a->nama_file,
-                'url'             => $a->url,
-                'view_url'        => $a->canPreviewInBrowser()
-                    ? route('api.attachment.materi.view', $a)
-                    : null,
-                'mime_type'       => $a->mime_type,
-                'icon'            => $a->icon,
-                'is_image'        => $a->isPreviewableImage(),
-                'is_pdf'          => $a->isPdf(),
-                'ukuran'          => $a->ukuran_readable,
-                'ukuran_readable' => $a->ukuran_readable,
-                'boleh_unduh'     => (bool) $a->boleh_unduh,
-            ]),
+            'data'    => $materi->attachments()->get()->map(function ($a) {
+                $available = Storage::disk($a->disk)->exists($a->path);
+
+                return [
+                    'id'              => $a->id,
+                    'nama_file'       => $a->nama_file,
+                    'url'             => $available
+                        ? route('api.attachment.materi.download', $a, false)
+                        : null,
+                    'tersedia'        => $available,
+                    'view_url'        => $available && $a->canPreviewInBrowser()
+                        ? route('api.attachment.materi.view', $a, false)
+                        : null,
+                    'mime_type'       => $a->mime_type,
+                    'icon'            => $a->icon,
+                    'is_image'        => $a->isPreviewableImage(),
+                    'is_pdf'          => $a->isPdf(),
+                    'is_docx'         => $a->isDocx(),
+                    'ukuran'          => $a->ukuran_readable,
+                    'ukuran_readable' => $a->ukuran_readable,
+                    'boleh_unduh'     => (bool) $a->boleh_unduh,
+                ];
+            }),
         ]);
     }
 
@@ -82,18 +90,16 @@ class AttachmentController extends Controller
      */
     public function viewMateri(Attachment $attachment)
     {
-        $materi = $attachment->attachable;
-        abort_unless(
-            $materi instanceof MateriBelajar
-                && (int) $materi->guru_id === (int) Auth::guard('guru')->id(),
-            404
-        );
+        $this->ensureTeacherOwnsAttachment($attachment);
         abort_unless($attachment->canPreviewInBrowser(), 415);
 
         $disk = Storage::disk($attachment->disk);
         abort_unless($disk->exists($attachment->path), 404);
 
         $filename = trim(str_replace(["\r", "\n"], '', $attachment->nama_file));
+        $mimeType = $attachment->isDocx()
+            ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+            : strtolower((string) $attachment->mime_type);
 
         return response()->stream(function () use ($disk, $attachment) {
             $stream = $disk->readStream($attachment->path);
@@ -107,10 +113,42 @@ class AttachmentController extends Controller
                 fclose($stream);
             }
         }, 200, [
-            'Content-Type' => strtolower((string) $attachment->mime_type),
+            'Content-Type' => $mimeType,
             'Content-Disposition' => "inline; filename*=UTF-8''".rawurlencode($filename),
             'Content-Length' => $disk->size($attachment->path),
             'Cache-Control' => 'private, max-age=3600',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /**
+     * GET /api/attachment/{attachment}/download
+     * Download an attachment without relying on the public storage symlink.
+     */
+    public function downloadMateri(Attachment $attachment)
+    {
+        $this->ensureTeacherOwnsAttachment($attachment);
+
+        $disk = Storage::disk($attachment->disk);
+        abort_unless($disk->exists($attachment->path), 404);
+
+        $path = $attachment->path;
+        $filename = trim(str_replace(["\r", "\n"], '', $attachment->nama_file));
+
+        return response()->streamDownload(function () use ($disk, $path) {
+            $stream = $disk->readStream($path);
+            if (! \is_resource($stream)) {
+                throw new \RuntimeException('Tidak dapat membaca berkas lampiran.');
+            }
+
+            try {
+                fpassthru($stream);
+            } finally {
+                fclose($stream);
+            }
+        }, $filename, [
+            'Content-Type' => strtolower((string) $attachment->mime_type),
+            'Content-Length' => $disk->size($path),
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }
@@ -134,6 +172,16 @@ class AttachmentController extends Controller
     private function ensureTeacherOwnsMateri(MateriBelajar $materi): void
     {
         abort_unless((int) $materi->guru_id === (int) Auth::guard('guru')->id(), 404);
+    }
+
+    private function ensureTeacherOwnsAttachment(Attachment $attachment): void
+    {
+        $materi = $attachment->attachable;
+        abort_unless(
+            $materi instanceof MateriBelajar
+                && (int) $materi->guru_id === (int) Auth::guard('guru')->id(),
+            404
+        );
     }
 
     /**

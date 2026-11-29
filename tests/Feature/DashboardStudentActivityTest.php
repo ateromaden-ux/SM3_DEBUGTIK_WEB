@@ -64,6 +64,8 @@ class DashboardStudentActivityTest extends TestCase
             ->assertSee('Online')
             ->assertSee('>1</span>', false)
             ->assertSee('Lihat')
+            ->assertSee('Lihat Semua Materi')
+            ->assertSee('href="'.route('dashboard', ['tab' => 'kelola-materi']).'"', false)
             ->assertSee('Pratinjau Materi')
             ->assertSee('Ringkasan materi untuk pratinjau.');
     }

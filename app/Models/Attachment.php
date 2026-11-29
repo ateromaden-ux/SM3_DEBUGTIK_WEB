@@ -86,8 +86,18 @@ class Attachment extends Model
         return strtolower((string) $this->mime_type) === 'application/pdf';
     }
 
+    public function isDocx(): bool
+    {
+        return strtolower(pathinfo($this->nama_file, PATHINFO_EXTENSION)) === 'docx'
+            && \in_array(strtolower((string) $this->mime_type), [
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                'application/zip',
+                'application/octet-stream',
+            ], true);
+    }
+
     public function canPreviewInBrowser(): bool
     {
-        return $this->isPdf() || $this->isPreviewableImage();
+        return $this->isPdf() || $this->isPreviewableImage() || $this->isDocx();
     }
 }

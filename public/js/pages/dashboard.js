@@ -121,6 +121,14 @@ function createAttachmentAction(url, label, icon, downloadName = null) {
     return link;
 }
 
+function getAttachmentListUrl(materiId) {
+    const modal = document.getElementById("file-viewer-modal");
+    const template = modal?.dataset.attachmentListUrl;
+    return template?.replace("__MATERI__", encodeURIComponent(materiId)) || null;
+}
+
+let attachmentRequestController = null;
+
 function lihatFileLampiran(materiId, judulMateri, deskripsiMateri = "") {
     const modal = document.getElementById("file-viewer-modal");
     const body = document.getElementById("file-viewer-body");
@@ -151,19 +159,35 @@ function lihatFileLampiran(materiId, judulMateri, deskripsiMateri = "") {
     modal.classList.remove("hidden");
     modal.classList.add("flex");
 
-    fetch(`/api/attachment/materi/${materiId}`, {
+    if (attachmentRequestController) {
+        attachmentRequestController.abort();
+    }
+    attachmentRequestController = new AbortController();
+
+    fetch(getAttachmentListUrl(materiId), {
         headers: { "X-CSRF-TOKEN": CSRF, Accept: "application/json" },
+        signal: attachmentRequestController.signal,
     })
-        .then((r) => {
-            if (!r.ok) {
-                throw new Error("Gagal memuat lampiran.");
+        .then(async (response) => {
+            const contentType = response.headers.get("content-type") || "";
+            if (!contentType.includes("application/json")) {
+                throw new Error(
+                    "Server tidak mengirim data lampiran. Muat ulang halaman dan pastikan sesi login masih aktif.",
+                );
             }
-            return r.json();
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.message || `Gagal memuat lampiran (${response.status}).`);
+            }
+            return data;
         })
         .then((data) => {
             body.replaceChildren();
             if (deskripsiMateri.trim()) body.appendChild(description);
-            if (!data.success || !data.data?.length) {
+            if (!data.success) {
+                throw new Error(data.message || "Server gagal memuat daftar lampiran.");
+            }
+            if (!data.data?.length) {
                 const empty = document.createElement("p");
                 empty.className =
                     "font-body-sm text-body-sm text-outline text-center py-12";
@@ -177,12 +201,31 @@ function lihatFileLampiran(materiId, judulMateri, deskripsiMateri = "") {
                 div.className =
                     "flex flex-col gap-space-sm rounded-xl bg-surface-container-low p-space-sm";
 
-                if (file.is_image && file.view_url) {
+                if (!file.tersedia) {
+                    const unavailable = document.createElement("p");
+                    unavailable.className =
+                        "font-body-sm text-body-sm text-error text-center p-space-md";
+                    unavailable.textContent =
+                        "File tidak ditemukan di penyimpanan hosting. Unggah kembali file ini.";
+                    div.appendChild(unavailable);
+                } else if (file.is_image && file.view_url) {
                     const image = document.createElement("img");
                     image.src = file.view_url;
                     image.alt = file.nama_file;
                     image.className =
                         "w-full max-h-[60vh] object-contain rounded-lg bg-surface-container";
+                    image.addEventListener(
+                        "error",
+                        () => {
+                            const errorMessage = document.createElement("p");
+                            errorMessage.className =
+                                "font-body-sm text-body-sm text-error text-center p-space-md";
+                            errorMessage.textContent =
+                                "Gagal menampilkan gambar dari hosting. Coba unduh file atau unggah ulang jika file tidak tersedia.";
+                            image.replaceWith(errorMessage);
+                        },
+                        { once: true },
+                    );
                     div.appendChild(image);
                 } else if (file.is_pdf && file.view_url) {
                     const frame = document.createElement("iframe");
@@ -191,6 +234,21 @@ function lihatFileLampiran(materiId, judulMateri, deskripsiMateri = "") {
                     frame.className =
                         "w-full min-h-[60vh] rounded-lg border border-outline-variant/30 bg-white";
                     div.appendChild(frame);
+                } else if (file.is_docx && file.view_url) {
+                    const preview = document.createElement("div");
+                    preview.className = "docx-preview";
+                    preview.textContent = "Memuat pratinjau dokumen Word...";
+                    div.appendChild(preview);
+
+                    if (typeof window.previewDocxAttachment === "function") {
+                        window.previewDocxAttachment(file.view_url, preview).catch((error) => {
+                            preview.textContent =
+                                error.message || "Dokumen Word gagal dimuat.";
+                        });
+                    } else {
+                        preview.textContent =
+                            "Pratinjau DOCX belum siap. Muat ulang halaman dan coba lagi.";
+                    }
                 } else {
                     const unsupported = document.createElement("p");
                     unsupported.className =
@@ -239,14 +297,21 @@ function lihatFileLampiran(materiId, judulMateri, deskripsiMateri = "") {
                 body.appendChild(div);
             });
         })
-        .catch(() => {
-            const error = document.createElement("p");
-            error.className =
+        .catch((error) => {
+            if (error.name === "AbortError") {
+                return;
+            }
+            const errorMessage = document.createElement("p");
+            errorMessage.className =
                 "font-body-sm text-body-sm text-error text-center py-8";
-            error.textContent = "Gagal memuat file lampiran.";
+            errorMessage.textContent =
+                error instanceof TypeError
+                    ? "Koneksi ke hosting gagal. Periksa internet lalu coba lagi."
+                    : error.message ||
+                      "Gagal memuat file lampiran. Periksa koneksi dan coba lagi.";
             body.replaceChildren();
             if (deskripsiMateri.trim()) body.appendChild(description);
-            body.appendChild(error);
+            body.appendChild(errorMessage);
         });
 }
 
@@ -298,7 +363,7 @@ function openEditorModal(dbId, idMateri, title, category, deskripsi) {
 
     _materiPendingFiles = [];
     renderMateriFilePreview();
-    fetch(`/api/attachment/materi/${dbId}`, {
+    fetch(getAttachmentListUrl(dbId), {
         headers: { "X-CSRF-TOKEN": CSRF },
     })
         .then((r) => r.json())

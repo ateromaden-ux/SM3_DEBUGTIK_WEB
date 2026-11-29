@@ -18,11 +18,15 @@ class KuisSettings extends Model
         'kkm',
         'status',
         'published_at',
+        'acak_soal',
+        'acak_jawaban',
     ];
 
     protected $casts = [
         'kkm' => 'integer',
         'published_at' => 'datetime',
+        'acak_soal' => 'boolean',
+        'acak_jawaban' => 'boolean',
     ];
 
     // ─── Helpers ──────────────────────────────────────────────────────────────

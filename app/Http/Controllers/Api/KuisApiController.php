@@ -223,6 +223,8 @@ class KuisApiController extends Controller
                 'judul_materi' => $settings->nama_kuis ?? $settings->materi?->judul ?? 'Kuis Mandiri',
                 'total_soal' => $soalList->count(),
                 'kkm' => $settings->kkm,
+                'acak_soal' => $settings->acak_soal,
+                'acak_jawaban' => $settings->acak_jawaban,
                 'soal' => $soalList,
             ],
         ]);

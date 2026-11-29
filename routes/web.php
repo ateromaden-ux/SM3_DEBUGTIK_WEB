@@ -64,6 +64,7 @@ Route::middleware('auth:guru')->group(function () {
     Route::get('/api/attachment/materi/{materi}', [AttachmentController::class, 'getByMateri'])->name('api.attachment.materi.get');
     Route::post('/api/attachment/materi/{materi}', [AttachmentController::class, 'storeMateri'])->name('api.attachment.materi.store');
     Route::get('/api/attachment/{attachment}/view', [AttachmentController::class, 'viewMateri'])->name('api.attachment.materi.view');
+    Route::get('/api/attachment/{attachment}/download', [AttachmentController::class, 'downloadMateri'])->name('api.attachment.materi.download');
     Route::delete('/api/attachment/{attachment}', [AttachmentController::class, 'destroy'])->name('api.attachment.destroy');
 
     // Lampiran soal di editor kuis guru
@@ -87,9 +88,14 @@ Route::middleware('auth:guru')->group(function () {
     Route::post('/kuis/publish/{settings}', [KuisTikController::class, 'publish'])->name('kuis.publish');
     Route::post('/kuis/unpublish/{settings}', [KuisTikController::class, 'unpublish'])->name('kuis.unpublish');
     Route::get('/kuis-play/{materi}', function (MateriBelajar $materi) {
-        $materi->load('kuis');
+        $materi->load([
+            'kuis' => fn ($query) => $query->orderBy('urutan'),
+            'kuisSettings',
+        ]);
+        $acakSoal = (bool) ($materi->kuisSettings?->acak_soal ?? false);
+        $acakJawaban = (bool) ($materi->kuisSettings?->acak_jawaban ?? false);
 
-        return view('kuis.play', compact('materi'));
+        return view('kuis.play', compact('materi', 'acakSoal', 'acakJawaban'));
     })->name('kuis.play');
     Route::post('/logout', function () {
         Auth::guard('guru')->logout();

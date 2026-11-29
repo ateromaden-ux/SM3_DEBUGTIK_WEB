@@ -528,6 +528,28 @@ class StudentIntegrationTest extends TestCase
             ->assertJsonPath('data.soal.0.waktu', 45);
     }
 
+    public function test_quiz_api_includes_shuffle_settings_for_mobile_attempts(): void
+    {
+        $this->kuisSettings->update([
+            'acak_soal' => true,
+            'acak_jawaban' => false,
+        ]);
+        $student = Student::create([
+            'name' => 'Siswa Acak',
+            'email' => 'acak@debugtik.test',
+            'password' => 'password123',
+            'active' => true,
+        ]);
+
+        $response = $this->getJson("/api/kuis/{$this->materi->id}", [
+            'Authorization' => 'Bearer ' . $student->createApiToken('test'),
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('data.acak_soal', true)
+            ->assertJsonPath('data.acak_jawaban', false);
+    }
+
     public function test_quiz_submit_accepts_a_blank_answer_when_a_question_times_out(): void
     {
         $student = Student::create([

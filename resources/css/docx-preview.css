@@ -1,0 +1,70 @@
+.docx-preview {
+    max-height: 60vh;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    padding: 1.25rem;
+    border: 1px solid #e4e4e7;
+    border-radius: 0.75rem;
+    background: #fff;
+    color: #27272a;
+    line-height: 1.65;
+}
+
+.docx-preview h1,
+.docx-preview h2,
+.docx-preview h3,
+.docx-preview h4 {
+    margin-block: 1.1em 0.45em;
+    color: #18181b;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.docx-preview p {
+    margin-block: 0.65em;
+}
+
+.docx-preview ul,
+.docx-preview ol {
+    margin-block: 0.65em;
+    padding-inline-start: 1.5rem;
+}
+
+.docx-preview ul {
+    list-style: disc;
+}
+
+.docx-preview ol {
+    list-style: decimal;
+}
+
+.docx-preview table {
+    width: 100%;
+    margin-block: 1em;
+    border-collapse: collapse;
+}
+
+.docx-preview th,
+.docx-preview td {
+    padding: 0.5rem;
+    border: 1px solid #d4d4d8;
+    text-align: start;
+    vertical-align: top;
+}
+
+.docx-preview img {
+    max-width: 100%;
+    height: auto;
+}
+
+.docx-preview a {
+    color: #1d4ed8;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+    .docx-preview {
+        padding: 0.875rem;
+    }
+}

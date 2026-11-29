@@ -99,6 +99,29 @@
                 <p class="font-body-sm text-body-sm text-outline">Minimal % jawaban benar untuk lulus.</p>
             </div>
 
+            <div class="flex flex-col gap-space-sm mb-space-md">
+                <label for="s-acak-soal" class="flex items-start gap-space-xs cursor-pointer">
+                    <input id="s-acak-soal" type="checkbox"
+                        {{ $settings?->acak_soal ? 'checked' : '' }}
+                        {{ $settings?->isPublished() ? 'disabled' : '' }}
+                        class="mt-1 h-4 w-4 shrink-0 accent-secondary focus:ring-2 focus:ring-secondary disabled:opacity-50"/>
+                    <span class="flex flex-col">
+                        <span class="font-body-sm text-body-sm text-on-surface font-semibold">Acak urutan soal</span>
+                        <span class="font-label-badge text-label-badge text-outline">Urutan soal berubah setiap kali kuis dimulai.</span>
+                    </span>
+                </label>
+                <label for="s-acak-jawaban" class="flex items-start gap-space-xs cursor-pointer">
+                    <input id="s-acak-jawaban" type="checkbox"
+                        {{ $settings?->acak_jawaban ? 'checked' : '' }}
+                        {{ $settings?->isPublished() ? 'disabled' : '' }}
+                        class="mt-1 h-4 w-4 shrink-0 accent-secondary focus:ring-2 focus:ring-secondary disabled:opacity-50"/>
+                    <span class="flex flex-col">
+                        <span class="font-body-sm text-body-sm text-on-surface font-semibold">Acak pilihan jawaban</span>
+                        <span class="font-label-badge text-label-badge text-outline">Pilihan jawaban berubah tanpa mengubah kunci jawaban.</span>
+                    </span>
+                </label>
+            </div>
+
             <button type="submit" id="btn-save-settings"
                 {{ $settings?->isPublished() ? 'disabled' : '' }}
                 class="w-full flex items-center justify-center gap-space-xs py-space-sm rounded-xl bg-secondary text-on-secondary font-title-sm text-title-sm font-semibold hover:opacity-90 transition-opacity shadow-sm disabled:opacity-40 disabled:cursor-not-allowed">

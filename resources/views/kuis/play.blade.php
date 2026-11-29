@@ -14,7 +14,7 @@
 <body class="bg-surface font-body-md text-on-surface antialiased">
 
 <div class="min-h-screen flex items-center justify-center p-space-md"
-     x-data="kuisPlayer(@json($materi->kuis ?? []))">
+     x-data="kuisPlayer(@json($materi->kuis ?? []), @js($acakSoal), @js($acakJawaban))">
 
     {{-- Loading state --}}
     <div x-show="loading" class="text-center">
@@ -52,7 +52,7 @@
                                 :disabled="isAnswered"
                                 class="p-space-md rounded-xl border-2 font-body-sm text-body-sm text-left transition-all"
                                 :class="isAnswered
-                                    ? (option === questions[currentIndex].kunci_jawaban 
+                                    ? (questions[currentIndex].correct_options.includes(option)
                                         ? 'bg-tertiary/10 border-tertiary text-tertiary font-semibold' 
                                         : (selected === option 
                                             ? 'bg-error/10 border-error text-error font-semibold' 
@@ -68,7 +68,7 @@
                     <div class="mt-space-md p-space-md rounded-lg bg-surface-container-low border border-outline/20">
                         <p class="font-label-badge text-label-badge text-outline uppercase mb-space-xs">Penjelasan</p>
                         <p class="text-body-sm text-on-surface"
-                           x-text="questions[currentIndex].penjelasan_opsi[selected] || 'Lihat pembahasan di materi.'"></p>
+                           x-text="questions[currentIndex].penjelasan_opsi[questions[currentIndex].opsi_jawaban.indexOf(selected)] || 'Lihat pembahasan di materi.'"></p>
                     </div>
                 </template>
             </div>
@@ -124,7 +124,7 @@
 
 <script>
 document.addEventListener('alpine:init', () => {
-    Alpine.data('kuisPlayer', (questions) => ({
+    Alpine.data('kuisPlayer', (questions, shuffleQuestions, shuffleAnswers) => ({
         questions: questions || [],
         currentIndex: 0,
         selected: null,
@@ -138,6 +138,14 @@ document.addEventListener('alpine:init', () => {
         answers: [],
         timerInterval: null,
 
+        shuffle(items) {
+            for (let index = items.length - 1; index > 0; index--) {
+                const randomIndex = Math.floor(Math.random() * (index + 1));
+                [items[index], items[randomIndex]] = [items[randomIndex], items[index]];
+            }
+            return items;
+        },
+
         get hasTimedQuestions() {
             return this.questions.some(question => Number(question.waktu) > 0);
         },
@@ -147,11 +155,45 @@ document.addEventListener('alpine:init', () => {
         },
 
         init() {
-            // Deduplicate opsi_jawaban for each question
-            this.questions = this.questions.map(q => ({
-                ...q,
-                opsi_jawaban: q.opsi_jawaban ? [...new Set(q.opsi_jawaban)] : []
-            }));
+            const preparedQuestions = this.questions.map(question => {
+                const options = question.opsi_jawaban || [];
+                const explanations = question.penjelasan_opsi || [];
+                const answerKeys = Array.isArray(question.kunci_jawaban)
+                    ? question.kunci_jawaban
+                    : [question.kunci_jawaban];
+                const seen = new Set();
+                const choices = options.reduce((result, option, originalIndex) => {
+                    if (seen.has(option)) return result;
+                    seen.add(option);
+                    result.push({
+                        option,
+                        originalIndex,
+                        explanation: explanations[originalIndex] || null,
+                    });
+                    return result;
+                }, []);
+                const correctOptions = choices
+                    .filter(choice => answerKeys.some(key => {
+                        const normalizedKey = String(key ?? '').trim().toLowerCase();
+                        return normalizedKey === String(choice.option).trim().toLowerCase()
+                            || normalizedKey === String.fromCharCode(65 + choice.originalIndex).toLowerCase()
+                            || normalizedKey === String(choice.originalIndex);
+                    }))
+                    .map(choice => choice.option);
+
+                if (shuffleAnswers) this.shuffle(choices);
+
+                return {
+                    ...question,
+                    opsi_jawaban: choices.map(choice => choice.option),
+                    penjelasan_opsi: choices.map(choice => choice.explanation),
+                    correct_options: correctOptions,
+                };
+            });
+
+            this.questions = shuffleQuestions
+                ? this.shuffle(preparedQuestions)
+                : preparedQuestions;
             
             if (this.questions.length > 0) {
                 this.startTimer();
@@ -185,9 +227,7 @@ document.addEventListener('alpine:init', () => {
             this.isAnswered = true;
             
             const question = this.questions[this.currentIndex];
-            const isCorrect = Array.isArray(question.kunci_jawaban)
-                ? question.kunci_jawaban.includes(option)
-                : question.kunci_jawaban === option;
+            const isCorrect = question.correct_options.includes(option);
             
             if (isCorrect) this.correctAnswers++;
             

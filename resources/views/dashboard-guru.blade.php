@@ -129,6 +129,9 @@ html[data-sidebar-collapsed="true"] #sidebar-brand-bar {
     @include('dashboard.modals.modal-file-viewer')
 
     {{-- JavaScript --}}
+    @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
+        @vite('resources/js/docx-preview.js')
+    @endif
     <script src="{{ asset('js/app.js') }}"></script>
     <script src="{{ asset('js/pages/dashboard.js') }}"></script>
 

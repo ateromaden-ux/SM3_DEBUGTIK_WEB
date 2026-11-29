@@ -694,6 +694,8 @@ function saveSettings(e) {
         settings_id: document.getElementById("s-settings-id")?.value || "",
         nama_kuis: document.getElementById("s-nama-kuis").value.trim(),
         kkm: document.getElementById("s-kkm").value,
+        acak_soal: document.getElementById("s-acak-soal").checked,
+        acak_jawaban: document.getElementById("s-acak-jawaban").checked,
     };
 
     fetch("/api/kuis/settings", {
@@ -886,7 +888,7 @@ function _updatePublishUI(status) {
     const btnSoal = document.getElementById("btn-soal-baru");
     const btnSave = document.getElementById("btn-save-settings");
     const inputs = document.querySelectorAll(
-        "#s-waktu, #s-satuan, #s-kkm",
+        "#s-nama-kuis, #s-waktu, #s-satuan, #s-kkm, #s-acak-soal, #s-acak-jawaban",
     );
 
     if (isPublished) {

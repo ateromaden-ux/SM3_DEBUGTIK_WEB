@@ -191,6 +191,8 @@ class KuisTikController extends Controller
             'settings_id' => 'required|exists:kuis_settings,id',
             'nama_kuis' => 'required|string|max:150',
             'kkm' => 'required|integer|min:0|max:100',
+            'acak_soal' => 'sometimes|boolean',
+            'acak_jawaban' => 'sometimes|boolean',
         ]);
 
         $settings = KuisSettings::findOrFail($validated['settings_id']);
@@ -203,6 +205,8 @@ class KuisTikController extends Controller
         $settings->update([
             'nama_kuis' => $validated['nama_kuis'],
             'kkm' => $validated['kkm'],
+            'acak_soal' => $validated['acak_soal'] ?? $settings->acak_soal,
+            'acak_jawaban' => $validated['acak_jawaban'] ?? $settings->acak_jawaban,
         ]);
 
         return response()->json([

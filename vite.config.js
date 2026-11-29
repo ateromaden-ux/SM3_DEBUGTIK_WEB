@@ -11,6 +11,7 @@ export default defineConfig({
                 'resources/css/dashboard.css',
                 'resources/js/login.js',
                 'resources/js/dashboard.js',
+                'resources/js/docx-preview.js',
             ],
             refresh: true,
             fonts: [
