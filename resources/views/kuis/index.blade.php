@@ -44,15 +44,21 @@
     <script src="https://cdn.tailwindcss.com"></script>
     @include('layouts.partials.tailwind-config')
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link rel="stylesheet" href="{{ asset('css/mobile-navigation.css') }}">
     <title>Kelola Soal Kuis — {{ $judulKuis }}</title>
 </head>
-<body class="bg-[#fafafa] font-body-md text-body-md text-zinc-900 h-screen overflow-hidden">
+<body data-mobile-page="quiz-editor" class="bg-[#fafafa] font-body-md text-body-md text-zinc-900 h-screen overflow-hidden">
 
 {{-- ── Sidebar ── --}}
 @include('kuis.partials.sidebar')
+<button type="button"
+        class="mobile-nav-backdrop"
+        data-mobile-nav-close
+        aria-label="Tutup menu navigasi"
+        tabindex="-1"></button>
 
 {{-- ── Konten utama ── --}}
-<div id="main-shell" class="pl-64 pt-14 h-screen flex flex-col min-w-0 overflow-hidden transition-[padding] duration-300">
+<div id="main-shell" data-mobile-shell class="pl-64 pt-14 h-screen flex flex-col min-w-0 overflow-hidden transition-[padding] duration-300">
 
     {{-- Header --}}
     @include('kuis.partials.header')
@@ -100,6 +106,7 @@
 
 <script src="{{ asset('js/app.js') }}"></script>
 <script src="{{ asset('js/pages/kuis-editor.js') }}"></script>
+<script defer src="{{ asset('js/mobile-navigation.js') }}"></script>
 
 <script>
     window.toggleSidebar = function () {

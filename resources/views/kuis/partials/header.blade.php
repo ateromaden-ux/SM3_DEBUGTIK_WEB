@@ -1,10 +1,19 @@
 @php $userObj = $guru ?? Auth::user(); @endphp
 <header id="app-header"
+        data-mobile-header
         class="fixed top-0 left-64 right-0 h-14 min-w-0 overflow-hidden bg-white/80 backdrop-blur-md border-b border-zinc-200/80 z-40 flex items-center gap-4 px-6 lg:px-8 transition-[left] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
     {{-- Kiri: Breadcrumb Konteks --}}
     <div class="flex min-w-0 flex-1 items-center gap-2 overflow-hidden whitespace-nowrap text-[13px]">
-        <span class="shrink-0 text-zinc-400 font-medium">Portal Guru</span>
-        <span class="shrink-0 text-zinc-300">/</span>
+        <button type="button"
+                class="mobile-nav-toggle"
+                data-mobile-nav-toggle
+                aria-controls="app-sidebar"
+                aria-expanded="false"
+                aria-label="Buka menu navigasi">
+            <span class="material-symbols-outlined" data-mobile-nav-icon>menu</span>
+        </button>
+        <span data-mobile-crumb class="shrink-0 text-zinc-400 font-medium">Portal Guru</span>
+        <span data-mobile-crumb class="shrink-0 text-zinc-300">/</span>
         <span id="header-active-tab" class="shrink-0 text-zinc-800 font-medium">Kelola Soal Kuis</span>
         <span class="hidden 2xl:inline shrink-0 text-zinc-300">/</span>
         <span class="hidden 2xl:inline-block min-w-0 max-w-48 truncate text-zinc-600">{{ $judulKuis }}</span>

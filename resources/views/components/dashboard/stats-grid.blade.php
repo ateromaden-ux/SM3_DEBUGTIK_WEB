@@ -1,5 +1,5 @@
 <!-- Stats Grid — Crisp Light Linear-Style -->
-<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3.5 mb-6">
+<div data-mobile-stats-grid class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3.5 mb-6">
     @php
         $stats = [
             [

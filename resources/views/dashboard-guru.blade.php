@@ -103,19 +103,25 @@ html[data-sidebar-collapsed="true"] #sidebar-brand-bar {
     <script src="https://cdn.tailwindcss.com"></script>
     @include('layouts.partials.tailwind-config')
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link rel="stylesheet" href="{{ asset('css/mobile-navigation.css') }}">
     <title>Dasbor Guru - DebugTIK</title>
 </head>
-<body class="bg-[#fafafa] font-body-md text-body-md text-zinc-900 selection:bg-blue-100 selection:text-blue-900">
+<body data-mobile-page="dashboard" class="bg-[#fafafa] font-body-md text-body-md text-zinc-900 selection:bg-blue-100 selection:text-blue-900">
 
     {{-- Sidebar --}}
     @include('dashboard.partials.sidebar')
+    <button type="button"
+            class="mobile-nav-backdrop"
+            data-mobile-nav-close
+            aria-label="Tutup menu navigasi"
+            tabindex="-1"></button>
 
-    <div id="main-shell" class="pl-64 min-w-0 min-h-screen flex flex-col transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
+    <div id="main-shell" data-mobile-shell class="pl-64 min-w-0 min-h-screen flex flex-col transition-[padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]">
         {{-- Header --}}
         @include('dashboard.partials.header')
 
         {{-- Konten Tab --}}
-        <main class="w-full flex-1 pt-20 pb-10 px-6 lg:px-8 max-w-[1360px] mx-auto">
+        <main data-mobile-content class="w-full flex-1 pt-20 pb-10 px-6 lg:px-8 max-w-[1360px] mx-auto">
             @include('dashboard.tabs.tab-dashboard')
             @include('dashboard.tabs.tab-kelola-materi')
             @include('dashboard.tabs.tab-rekap')
@@ -134,6 +140,7 @@ html[data-sidebar-collapsed="true"] #sidebar-brand-bar {
     @endif
     <script src="{{ asset('js/app.js') }}"></script>
     <script src="{{ asset('js/pages/dashboard.js') }}"></script>
+    <script defer src="{{ asset('js/mobile-navigation.js') }}"></script>
 
     {{-- Motion Controller: Collapsible Sidebar + Sliding Pill + Drag/Swipe Menu --}}
     <script>

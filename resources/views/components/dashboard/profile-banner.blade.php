@@ -1,5 +1,5 @@
 <!-- Profile Banner Section — Crisp Light Linear-Style -->
-<div class="bg-white rounded-xl border border-zinc-200/80 px-5 py-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+<div data-mobile-profile class="bg-white rounded-xl border border-zinc-200/80 px-5 py-4 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div class="flex items-center gap-3.5">
         <div class="w-11 h-11 rounded-xl bg-zinc-900 text-white flex items-center justify-center shrink-0">
             <span class="material-symbols-outlined text-[22px]">school</span>

@@ -59,7 +59,7 @@
                 </div>
 
                 {{-- Tombol aksi hover --}}
-                <div class="flex items-center gap-1 shrink-0">
+                <div data-mobile-material-actions class="flex items-center gap-1 shrink-0">
                     <button type="button" title="Lihat materi"
                         onclick="lihatFileLampiran({{ (int) $materi->id }}, @js($materi->judul), @js($materi->deskripsi ?? ''))"
                         class="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors">

@@ -23,12 +23,13 @@
     <script src="https://cdn.tailwindcss.com"></script>
     @include('layouts.partials.tailwind-config')
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link rel="stylesheet" href="{{ asset('css/mobile-navigation.css') }}">
     <title>Kelola Kuis — DebugTIK</title>
 </head>
-<body class="bg-[#fafafa] font-body-md text-body-md text-zinc-900 selection:bg-blue-100 selection:text-blue-900">
+<body data-mobile-page="quiz-management" class="bg-[#fafafa] font-body-md text-body-md text-zinc-900 selection:bg-blue-100 selection:text-blue-900">
 
 {{-- ── Sidebar Seragam (Crisp Light Linear-Style) ── --}}
-<aside class="fixed left-0 top-0 h-full w-64 bg-white border-r border-zinc-200/80 z-50 flex flex-col justify-between">
+<aside id="kelola-kuis-sidebar" data-mobile-sidebar class="fixed left-0 top-0 h-full w-64 bg-white border-r border-zinc-200/80 z-50 flex flex-col justify-between">
     <div>
         {{-- Brand Logo --}}
         <div class="h-14 px-5 flex items-center justify-between border-b border-zinc-100">
@@ -146,23 +147,36 @@
         </div>
     </div>
 </aside>
+<button type="button"
+        class="mobile-nav-backdrop"
+        data-mobile-nav-close
+        aria-label="Tutup menu navigasi"
+        tabindex="-1"></button>
 
 {{-- ── Konten Utama ── --}}
-<div class="pl-64 min-h-screen flex flex-col">
+<div id="kelola-kuis-shell" data-mobile-shell class="pl-64 min-h-screen flex flex-col">
 
     {{-- Header --}}
-    <header class="h-14 bg-white/80 backdrop-blur-md border-b border-zinc-200/80 px-6 lg:px-8 flex items-center justify-between sticky top-0 z-40">
+    <header data-mobile-header class="h-14 bg-white/80 backdrop-blur-md border-b border-zinc-200/80 px-6 lg:px-8 flex items-center justify-between sticky top-0 z-40">
         <div class="flex items-center gap-2 text-[13px]">
-            <a href="{{ route('dashboard') }}" class="text-zinc-400 hover:text-zinc-700 font-medium transition-colors">Portal Guru</a>
-            <span class="text-zinc-300">/</span>
+            <button type="button"
+                    class="mobile-nav-toggle"
+                    data-mobile-nav-toggle
+                    aria-controls="kelola-kuis-sidebar"
+                    aria-expanded="false"
+                    aria-label="Buka menu navigasi">
+                <span class="material-symbols-outlined" data-mobile-nav-icon>menu</span>
+            </button>
+            <a data-mobile-crumb href="{{ route('dashboard') }}" class="text-zinc-400 hover:text-zinc-700 font-medium transition-colors">Portal Guru</a>
+            <span data-mobile-crumb class="text-zinc-300">/</span>
             <span class="text-zinc-800 font-medium">Kelola Kuis</span>
         </div>
 
         <div class="flex items-center gap-3">
-            <button type="button" onclick="toggleFormBuatKuis()"
+            <button type="button" onclick="toggleFormBuatKuis()" aria-label="Buat kuis baru" data-mobile-create-quiz
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-[12.5px] font-medium transition-all active:scale-[0.99]">
                 <span class="material-symbols-outlined text-[16px]">add</span>
-                <span>Buat Kuis Baru</span>
+                <span data-mobile-action-label>Buat Kuis Baru</span>
             </button>
 
             <div class="h-4 w-px bg-zinc-200"></div>
@@ -180,7 +194,7 @@
         </div>
     </header>
 
-    <main class="w-full flex-1 py-6 px-6 lg:px-8 max-w-[1360px] mx-auto flex flex-col gap-6">
+    <main data-mobile-content class="w-full flex-1 py-6 px-6 lg:px-8 max-w-[1360px] mx-auto flex flex-col gap-6">
 
         {{-- Flash success --}}
         @if(session('success'))
@@ -306,7 +320,7 @@
                     $jumlahSoal  = $kuis->soal->count();
                     $isPublished = $kuis->isPublished();
                 @endphp
-                <div class="flex items-center gap-4 px-5 py-4 hover:bg-zinc-50/80 transition-colors">
+                <div data-mobile-quiz-row class="flex items-center gap-4 px-5 py-4 hover:bg-zinc-50/80 transition-colors">
                 <a href="{{ route('kuis.page', $kuis->id) }}"
                    class="group flex min-w-0 flex-1 items-center justify-between gap-4">
 
@@ -342,7 +356,7 @@
                             <p class="text-[13px] text-zinc-500 mt-0.5 line-clamp-1">{{ $kuis->deskripsi }}</p>
                             @endif
 
-                            <div class="flex items-center gap-3 mt-1.5 font-code-inline text-[11.5px] text-zinc-400">
+                            <div data-mobile-quiz-meta class="flex items-center gap-3 mt-1.5 font-code-inline text-[11.5px] text-zinc-400">
                                 <span>{{ $kuis->id_kuis }}</span>
                                 <span>•</span>
                                 <span class="{{ $jumlahSoal > 0 ? 'text-zinc-600 font-medium' : '' }}">{{ $jumlahSoal }} soal</span>
@@ -394,6 +408,7 @@ function toggleFormBuatKuis() {
 document.addEventListener('DOMContentLoaded', () => toggleFormBuatKuis());
 @endif
 </script>
+<script defer src="{{ asset('js/mobile-navigation.js') }}"></script>
 
 </body>
 </html>

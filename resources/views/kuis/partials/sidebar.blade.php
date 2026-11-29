@@ -1,5 +1,6 @@
 {{-- Sidebar navigasi utama Crisp Light Linear-Style + Motion --}}
 <aside id="app-sidebar"
+       data-mobile-sidebar
        class="fixed left-0 top-0 h-full w-64 bg-white border-r border-zinc-200/80 z-50 flex flex-col justify-between transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] select-none overflow-x-hidden">
     <div>
         {{-- Brand Logo + Toggle Collapse --}}
@@ -15,6 +16,7 @@
             </div>
 
             <button type="button"
+                    data-sidebar-collapse-toggle
                     onclick="toggleSidebar()"
                     title="Perkecil / Perluas Sidebar"
                     aria-label="Toggle Sidebar"
