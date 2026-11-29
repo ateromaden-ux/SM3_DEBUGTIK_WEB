@@ -550,6 +550,45 @@ class StudentIntegrationTest extends TestCase
             ->assertJsonPath('data.acak_jawaban', false);
     }
 
+    public function test_leaderboard_defaults_to_twenty_entries_and_can_return_everyone(): void
+    {
+        for ($index = 0; $index < 21; $index++) {
+            $student = Student::create([
+                'name' => "Peringkat {$index}",
+                'email' => "leaderboard-{$index}@debugtik.test",
+                'password' => 'password123',
+                'active' => true,
+            ]);
+
+            ProgressBelajar::create([
+                'user_id' => $student->id,
+                'user_type' => Student::class,
+                'materi_id' => $this->materi->id,
+                'nilai_kuis' => 100 - $index,
+                'status' => 'selesai',
+            ]);
+        }
+
+        $viewer = Student::create([
+            'name' => 'Siswa Pembuka Leaderboard',
+            'email' => 'leaderboard-viewer@debugtik.test',
+            'password' => 'password123',
+            'active' => true,
+        ]);
+        $headers = [
+            'Authorization' => 'Bearer '.$viewer->createApiToken('test'),
+        ];
+
+        $this->getJson('/api/student/auth/leaderboard', $headers)
+            ->assertOk()
+            ->assertJsonCount(20, 'data.leaderboard');
+
+        $this->getJson('/api/student/auth/leaderboard?all=1', $headers)
+            ->assertOk()
+            ->assertJsonCount(21, 'data.leaderboard')
+            ->assertJsonPath('data.leaderboard.20.rank', 21);
+    }
+
     public function test_quiz_submit_accepts_a_blank_answer_when_a_question_times_out(): void
     {
         $student = Student::create([

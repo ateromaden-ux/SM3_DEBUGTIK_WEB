@@ -472,7 +472,7 @@ class StudentAuthController extends Controller
         $myType = get_class($user);
 
         // Ambil rata-rata nilai_kuis per (user_id, user_type) dari progress_belajar
-        $rows = \Illuminate\Support\Facades\DB::table('progress_belajar')
+        $leaderboardQuery = \Illuminate\Support\Facades\DB::table('progress_belajar')
             ->select(
                 'user_id',
                 'user_type',
@@ -481,9 +481,13 @@ class StudentAuthController extends Controller
             )
             ->whereNotNull('nilai_kuis')
             ->groupBy('user_id', 'user_type')
-            ->orderByDesc('avg_nilai')
-            ->limit(20)
-            ->get();
+            ->orderByDesc('avg_nilai');
+
+        if (! $request->boolean('all')) {
+            $leaderboardQuery->limit(20);
+        }
+
+        $rows = $leaderboardQuery->get();
 
         // Tambahkan nama & kelas dari tabel students atau users
         $leaderboard = [];
