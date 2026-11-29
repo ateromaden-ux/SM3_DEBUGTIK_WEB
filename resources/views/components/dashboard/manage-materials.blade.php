@@ -45,7 +45,14 @@
                         <span class="font-code-inline text-[10.5px] px-1.5 py-0.2 rounded bg-zinc-100 text-zinc-600 border border-zinc-200/70">
                             {{ $materi->kategori }}
                         </span>
-                        <span class="font-code-inline text-[10.5px] text-zinc-400">• {{ $materi->level }}</span>
+                        <button type="button"
+                            class="inline-flex items-center gap-1 font-code-inline text-[10.5px] text-zinc-500 hover:text-zinc-900"
+                            data-copy-text="{{ $materi->id_materi }}"
+                            onclick="event.stopPropagation(); copyGeneratedId(this)"
+                            aria-label="Salin ID materi {{ $materi->id_materi }}">
+                            {{ $materi->id_materi }}
+                            <span class="material-symbols-outlined text-[13px]">content_copy</span>
+                        </button>
                     </div>
                 </div>
 
@@ -57,7 +64,6 @@
                             '{{ addslashes($materi->id_materi) }}',
                             '{{ addslashes($materi->judul) }}',
                             '{{ $materi->kategori }}',
-                            '{{ $materi->level }}',
                             '{{ addslashes($materi->deskripsi ?? '') }}'
                         )"
                         class="w-7 h-7 rounded-md border border-zinc-200 bg-white flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition-colors">

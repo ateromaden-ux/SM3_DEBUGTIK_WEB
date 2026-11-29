@@ -189,7 +189,6 @@ class KuisTikController extends Controller
     {
         $validated = $request->validate([
             'settings_id' => 'required|exists:kuis_settings,id',
-            'id_kuis' => 'required|string|max:100',
             'nama_kuis' => 'required|string|max:150',
             'kkm' => 'required|integer|min:0|max:100',
         ]);
@@ -202,7 +201,6 @@ class KuisTikController extends Controller
             ], 409);
         }
         $settings->update([
-            'id_kuis' => $validated['id_kuis'],
             'nama_kuis' => $validated['nama_kuis'],
             'kkm' => $validated['kkm'],
         ]);

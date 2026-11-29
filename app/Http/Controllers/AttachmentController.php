@@ -6,6 +6,7 @@ use App\Models\Attachment;
 use App\Models\KuisTik;
 use App\Models\MateriBelajar;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 
 class AttachmentController extends Controller
@@ -16,14 +17,24 @@ class AttachmentController extends Controller
      */
     public function getByMateri(MateriBelajar $materi)
     {
+        $this->ensureTeacherOwnsMateri($materi);
+
         return response()->json([
             'success' => true,
             'data'    => $materi->attachments()->get()->map(fn ($a) => [
-                'id'          => $a->id,
-                'nama_file'   => $a->nama_file,
-                'url'         => $a->url,
-                'ukuran'      => $a->ukuran_readable,
-                'boleh_unduh' => (bool) $a->boleh_unduh,
+                'id'              => $a->id,
+                'nama_file'       => $a->nama_file,
+                'url'             => $a->url,
+                'view_url'        => $a->canPreviewInBrowser()
+                    ? route('api.attachment.materi.view', $a)
+                    : null,
+                'mime_type'       => $a->mime_type,
+                'icon'            => $a->icon,
+                'is_image'        => $a->isPreviewableImage(),
+                'is_pdf'          => $a->isPdf(),
+                'ukuran'          => $a->ukuran_readable,
+                'ukuran_readable' => $a->ukuran_readable,
+                'boleh_unduh'     => (bool) $a->boleh_unduh,
             ]),
         ]);
     }
@@ -34,6 +45,8 @@ class AttachmentController extends Controller
      */
     public function storeMateri(Request $request, MateriBelajar $materi)
     {
+        $this->ensureTeacherOwnsMateri($materi);
+
         $request->validate([
             'files'         => 'required|array',
             'files.*'       => 'file|max:20480', // maks 20 MB per file
@@ -64,6 +77,45 @@ class AttachmentController extends Controller
     }
 
     /**
+     * GET /api/attachment/{attachment}/view
+     * Streaming preview for supported image and PDF attachments.
+     */
+    public function viewMateri(Attachment $attachment)
+    {
+        $materi = $attachment->attachable;
+        abort_unless(
+            $materi instanceof MateriBelajar
+                && (int) $materi->guru_id === (int) Auth::guard('guru')->id(),
+            404
+        );
+        abort_unless($attachment->canPreviewInBrowser(), 415);
+
+        $disk = Storage::disk($attachment->disk);
+        abort_unless($disk->exists($attachment->path), 404);
+
+        $filename = trim(str_replace(["\r", "\n"], '', $attachment->nama_file));
+
+        return response()->stream(function () use ($disk, $attachment) {
+            $stream = $disk->readStream($attachment->path);
+            if (! \is_resource($stream)) {
+                throw new \RuntimeException('Tidak dapat membaca berkas lampiran.');
+            }
+
+            try {
+                fpassthru($stream);
+            } finally {
+                fclose($stream);
+            }
+        }, 200, [
+            'Content-Type' => strtolower((string) $attachment->mime_type),
+            'Content-Disposition' => "inline; filename*=UTF-8''".rawurlencode($filename),
+            'Content-Length' => $disk->size($attachment->path),
+            'Cache-Control' => 'private, max-age=3600',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /**
      * DELETE /api/attachment/{attachment}
      */
     public function destroy(Attachment $attachment)
@@ -77,6 +129,11 @@ class AttachmentController extends Controller
             'success' => true,
             'message' => 'Berkas berhasil dihapus.',
         ]);
+    }
+
+    private function ensureTeacherOwnsMateri(MateriBelajar $materi): void
+    {
+        abort_unless((int) $materi->guru_id === (int) Auth::guard('guru')->id(), 404);
     }
 
     /**

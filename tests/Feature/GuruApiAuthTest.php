@@ -37,7 +37,6 @@ class GuruApiAuthTest extends TestCase
             'judul' => 'Materi Guru API',
             'deskripsi' => 'Materi untuk menguji token guru.',
             'kategori' => 'HTML Dasar',
-            'level' => 'Pemula',
             'konten' => '<p>Materi uji</p>',
             'estimasi_waktu' => 30,
             'tingkat_kesulitan' => 1,

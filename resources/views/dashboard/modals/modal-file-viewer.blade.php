@@ -3,7 +3,7 @@
     Dipanggil via JS: lihatFileLampiran(materiId, judulMateri)
 --}}
 <div id="file-viewer-modal" class="fixed inset-0 z-[100] bg-inverse-surface/40 backdrop-blur-sm hidden items-center justify-center p-space-md">
-    <div class="bg-surface-container-lowest rounded-2xl max-w-lg w-full shadow-xl flex flex-col max-h-[80vh]">
+    <div class="bg-surface-container-lowest rounded-2xl max-w-4xl w-full shadow-xl flex flex-col max-h-[90vh]">
 
         {{-- Header --}}
         <div class="flex items-center justify-between flex-shrink-0 px-space-lg pt-space-lg pb-space-md border-b border-outline-variant/20">

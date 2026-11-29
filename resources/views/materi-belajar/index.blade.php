@@ -270,9 +270,6 @@
                                         <span class="px-space-xs py-space-2xs rounded-lg bg-surface-container font-code-inline text-code-inline font-bold text-primary">
                                             id_materi: {{ $materi->id_materi }}
                                         </span>
-                                        <span class="px-space-xs py-space-2xs rounded-lg bg-surface-container-high font-label-badge text-label-badge text-on-surface-variant font-semibold">
-                                            Modul • {{ $materi->level }}
-                                        </span>
                                     </div>
                                     <div class="inline-flex items-center gap-space-2xs bg-tertiary-container/10 px-space-sm py-space-2xs rounded-full">
                                         <span class="w-2 h-2 rounded-full bg-tertiary"></span>
@@ -316,7 +313,7 @@
                                     <span>Update Terakhir: {{ $materi->updated_at->format('d M Y, H:i') }} oleh {{ $guru->name }}</span>
                                 </div>
                                 <div class="flex items-center gap-space-xs">
-                                    <button class="inline-flex items-center gap-space-2xs px-space-sm py-space-xs rounded-lg bg-surface hover:bg-surface-container text-on-surface font-body-sm text-body-sm font-medium transition-colors shadow-sm" onclick="openEditorModal('{{ $materi->id_materi }}', '{{ $materi->judul }}', '{{ $materi->kategori }}', '{{ $materi->level }}')" type="button">
+                                    <button class="inline-flex items-center gap-space-2xs px-space-sm py-space-xs rounded-lg bg-surface hover:bg-surface-container text-on-surface font-body-sm text-body-sm font-medium transition-colors shadow-sm" onclick="openEditorModal('{{ $materi->id_materi }}', '{{ $materi->judul }}', '{{ $materi->kategori }}')" type="button">
                                         <span class="material-symbols-outlined text-[16px]">edit</span>
                                         <span>Edit Materi</span>
                                     </button>
@@ -411,20 +408,8 @@
         <form class="flex flex-col gap-space-md mt-space-2xs" id="materi-form" onsubmit="handleFormSubmit(event)">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
                 <div class="flex flex-col gap-space-2xs">
-                    <label class="font-label-badge text-label-badge uppercase text-outline">
-                        ID Materi (PK) <span class="text-error">*</span>
-                    </label>
-                    <input class="w-full h-10 px-space-sm rounded-xl bg-surface-container-low font-code-inline text-code-inline text-on-surface focus:outline-none focus:bg-surface shadow-sm" id="input-id-materi" placeholder="Contoh: MAT-JS-04" required="" type="text"/>
-                </div>
-                <div class="flex flex-col gap-space-2xs">
-                    <label class="font-label-badge text-label-badge uppercase text-outline">
-                        Level Materi <span class="text-error">*</span>
-                    </label>
-                    <select class="w-full h-10 px-space-sm rounded-xl bg-surface-container-low font-body-sm text-body-sm text-on-surface focus:outline-none focus:bg-surface shadow-sm cursor-pointer" id="input-level-materi">
-                        <option value="Pemula">Pemula (Fase E - Kelas X)</option>
-                        <option value="Menengah">Menengah (Fase F - Kelas XI)</option>
-                        <option value="Lanjutan">Lanjutan (Fase F - Kelas XII)</option>
-                    </select>
+                    <label class="font-label-badge text-label-badge uppercase text-outline">ID Materi</label>
+                    <input class="w-full h-10 px-space-sm rounded-xl bg-surface-container-low font-code-inline text-code-inline text-on-surface shadow-sm" id="input-id-materi" placeholder="Dibuat otomatis setelah disimpan" readonly type="text"/>
                 </div>
             </div>
 
@@ -482,21 +467,18 @@
         }
     }
 
-    function openEditorModal(id, title, category, level) {
+    function openEditorModal(id, title, category) {
         document.getElementById('modal-title').innerText = 'Edit Materi: ' + id;
         document.getElementById('input-id-materi').value = id;
         document.getElementById('input-judul-materi').value = title;
         document.getElementById('input-kategori').value = category;
-        document.getElementById('input-level-materi').value = level;
         toggleModal(true);
     }
 
     function handleFormSubmit(e) {
         e.preventDefault();
-        const id = document.getElementById('input-id-materi').value;
         const judul = document.getElementById('input-judul-materi').value;
         const kategori = document.getElementById('input-kategori').value;
-        const level = document.getElementById('input-level-materi').value;
 
         // Send AJAX to backend
         fetch('/kelola-materi', {
@@ -506,10 +488,8 @@
                 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || ''
             },
             body: JSON.stringify({
-                id_materi: id,
                 judul: judul,
                 kategori: kategori,
-                level: level,
                 estimasi_waktu: 0,
                 deskripsi: 'Materi ' + kategori,
                 konten: '<p>Materi pembelajaran</p>',

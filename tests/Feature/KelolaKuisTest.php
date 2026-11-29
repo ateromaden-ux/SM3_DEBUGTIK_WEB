@@ -302,6 +302,60 @@ class KelolaKuisTest extends TestCase
             ->assertHeader('Content-Type', 'image/png');
     }
 
+    public function test_quiz_submit_scores_each_answer_once_by_question_points_and_returns_encouragement(): void
+    {
+        [, $settings, $firstQuestion] = $this->createQuiz();
+        $settings->update(['status' => 'published', 'kkm' => 70]);
+        $firstQuestion->update([
+            'opsi_jawaban' => ['Benar', 'Salah'],
+            'kunci_jawaban' => ['A'],
+            'poin' => 2,
+        ]);
+        $secondQuestion = KuisTik::create([
+            'materi_id' => $settings->materi_id,
+            'kuis_settings_id' => $settings->id,
+            'id_soal' => 'SOAL-BERBOBOT',
+            'pertanyaan' => 'Pertanyaan kedua?',
+            'tipe' => 'pilihan_ganda',
+            'opsi_jawaban' => ['Benar', 'Salah'],
+            'kunci_jawaban' => ['A'],
+            'poin' => 3,
+            'urutan' => 2,
+        ]);
+
+        $this->withoutMiddleware()
+            ->postJson(route('api.kuis.submit', $settings->id_kuis), [
+                'jawaban' => [
+                    [
+                        'id_soal' => $firstQuestion->id,
+                        'jawaban' => ['Benar'],
+                        'teks' => 'Benar',
+                        'pilihan' => 'A',
+                    ],
+                    [
+                        'id_soal' => $firstQuestion->id,
+                        'jawaban' => ['Benar'],
+                        'teks' => 'Benar',
+                        'pilihan' => 'A',
+                    ],
+                    [
+                        'id_soal' => $secondQuestion->id,
+                        'jawaban' => ['Salah'],
+                        'teks' => 'Salah',
+                        'pilihan' => 'B',
+                    ],
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.poin_dapat', 2)
+            ->assertJsonPath('data.total_poin', 5)
+            ->assertJsonPath('data.persentase', 40)
+            ->assertJsonPath('data.nilai_akhir', 40)
+            ->assertJsonPath('data.lulus', false)
+            ->assertJsonPath('data.pesan', 'Belum lulus kali ini. Pelajari kembali materi yang belum dikuasai, lalu coba lagi. Jangan menyerah, kamu pasti bisa!')
+            ->assertJsonCount(2, 'data.hasil_per_soal');
+    }
+
     private function createQuiz(): array
     {
         $guru = $this->createGuru('quiz');
@@ -349,7 +403,6 @@ class KelolaKuisTest extends TestCase
             'judul' => 'Materi Test '.$guru->id,
             'deskripsi' => 'Deskripsi',
             'kategori' => 'HTML Dasar',
-            'level' => 'Pemula',
             'konten' => '<p>Konten</p>',
             'estimasi_waktu' => 30,
             'tingkat_kesulitan' => 1,

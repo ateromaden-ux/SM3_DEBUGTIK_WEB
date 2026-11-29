@@ -31,7 +31,6 @@ class RekapNilaiGrafikTest extends TestCase
             'judul' => 'Materi Test',
             'deskripsi' => 'Deskripsi',
             'kategori' => 'HTML Dasar',
-            'level' => 'Pemula',
             'konten' => '<p>Konten</p>',
             'estimasi_waktu' => 30,
             'tingkat_kesulitan' => 1,
@@ -93,7 +92,6 @@ class RekapNilaiGrafikTest extends TestCase
             'judul' => 'Materi Grafik',
             'deskripsi' => 'Deskripsi',
             'kategori' => 'HTML Dasar',
-            'level' => 'Pemula',
             'konten' => '<p>Konten</p>',
             'estimasi_waktu' => 30,
             'tingkat_kesulitan' => 1,
@@ -212,5 +210,84 @@ class RekapNilaiGrafikTest extends TestCase
             ->assertOk()
             ->assertViewHas('totalSiswa', 2)
             ->assertSee('Terdaftar');
+    }
+
+    public function test_dashboard_shows_saved_quiz_attempts_for_the_current_teacher(): void
+    {
+        $guru = Guru::create([
+            'name' => 'Guru Percobaan',
+            'email' => 'guru-percobaan@test.com',
+            'password' => 'password123',
+            'role' => 'teacher',
+            'sekolah' => 'SMA Test',
+            'active' => true,
+        ]);
+        $otherGuru = Guru::create([
+            'name' => 'Guru Lain',
+            'email' => 'guru-lain@test.com',
+            'password' => 'password123',
+            'role' => 'teacher',
+            'sekolah' => 'SMA Test',
+            'active' => true,
+        ]);
+        $materi = MateriBelajar::create([
+            'id_materi' => 'MAT-PERCOBAAN-01',
+            'guru_id' => $guru->id,
+            'judul' => 'Materi Percobaan',
+            'deskripsi' => 'Deskripsi',
+            'kategori' => 'HTML Dasar',
+            'konten' => '<p>Konten</p>',
+            'estimasi_waktu' => 30,
+            'tingkat_kesulitan' => 1,
+            'published' => true,
+        ]);
+        $quiz = KuisSettings::create([
+            'guru_id' => $guru->id,
+            'materi_id' => $materi->id,
+            'nama_kuis' => 'Kuis Percobaan',
+            'id_kuis' => 'PERCOBAAN-01',
+            'kkm' => 60,
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+        $otherQuiz = KuisSettings::create([
+            'guru_id' => $otherGuru->id,
+            'materi_id' => $materi->id,
+            'nama_kuis' => 'Kuis Guru Lain',
+            'id_kuis' => 'PERCOBAAN-02',
+            'kkm' => 60,
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+        $student = User::factory()->create(['role' => 'siswa']);
+
+        foreach ([70, 80] as $attempt => $score) {
+            RiwayatNilai::create([
+                'user_id' => $student->id,
+                'user_type' => User::class,
+                'materi_id' => $materi->id,
+                'kuis_settings_id' => $quiz->id,
+                'jenis' => 'kuis',
+                'nilai' => $score,
+                'percobaan_ke' => $attempt + 1,
+            ]);
+        }
+
+        RiwayatNilai::create([
+            'user_id' => $student->id,
+            'user_type' => User::class,
+            'materi_id' => $materi->id,
+            'kuis_settings_id' => $otherQuiz->id,
+            'jenis' => 'kuis',
+            'nilai' => 90,
+            'percobaan_ke' => 1,
+        ]);
+
+        $this->actingAs($guru, 'guru')
+            ->get('/dashboard')
+            ->assertOk()
+            ->assertViewHas('metrics', fn (array $metrics) => $metrics['total_percobaan'] === 2)
+            ->assertSee('Total Percobaan')
+            ->assertSee('2 pengerjaan tersimpan');
     }
 }

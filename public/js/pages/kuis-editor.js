@@ -692,7 +692,6 @@ function saveSettings(e) {
 
     const body = {
         settings_id: document.getElementById("s-settings-id")?.value || "",
-        id_kuis: document.getElementById("s-id-kuis").value.trim(),
         nama_kuis: document.getElementById("s-nama-kuis").value.trim(),
         kkm: document.getElementById("s-kkm").value,
     };
@@ -708,17 +707,42 @@ function saveSettings(e) {
             if (data.success) {
                 showToast("Pengaturan kuis disimpan");
                 const s = data.data;
+                const idGroup = document.createElement("div");
+                idGroup.className = "flex items-center gap-space-xs";
+                const idIcon = document.createElement("span");
+                idIcon.className = "material-symbols-outlined text-outline text-[14px]";
+                idIcon.textContent = "badge";
+                const idText = document.createElement("span");
+                idText.className =
+                    "font-code-inline text-code-inline text-on-surface font-semibold";
+                idText.textContent = s.id_kuis;
+                const copyButton = document.createElement("button");
+                copyButton.type = "button";
+                copyButton.className = "text-outline hover:text-on-surface";
+                copyButton.dataset.copyText = s.id_kuis;
+                copyButton.setAttribute("aria-label", "Salin ID kuis");
+                copyButton.addEventListener("click", () =>
+                    copyGeneratedId(copyButton),
+                );
+                copyButton.innerHTML =
+                    '<span class="material-symbols-outlined text-[16px]">content_copy</span>';
+                idGroup.append(idIcon, idText, copyButton);
 
-                document.getElementById("settings-summary").innerHTML = `
-                    <div class="flex items-center gap-space-xs">
-                        <span class="material-symbols-outlined text-outline text-[14px]">badge</span>
-                        <span class="font-code-inline text-code-inline text-on-surface font-semibold">${s.id_kuis}</span>
-                    </div>
-                    <div class="flex items-center gap-space-2xs text-on-surface-variant">
-                        <span class="material-symbols-outlined text-[14px]">school</span>
-                        <span class="font-body-sm text-body-sm">KKM ${s.kkm}%</span>
-                    </div>`;
-                document.getElementById("settings-summary").className =
+                const kkmGroup = document.createElement("div");
+                kkmGroup.className =
+                    "flex items-center gap-space-2xs text-on-surface-variant";
+                const kkmIcon = document.createElement("span");
+                kkmIcon.className =
+                    "material-symbols-outlined text-[14px]";
+                kkmIcon.textContent = "school";
+                const kkmText = document.createElement("span");
+                kkmText.className = "font-body-sm text-body-sm";
+                kkmText.textContent = `KKM ${s.kkm}%`;
+                kkmGroup.append(kkmIcon, kkmText);
+
+                const summary = document.getElementById("settings-summary");
+                summary.replaceChildren(idGroup, kkmGroup);
+                summary.className =
                     "flex items-center gap-space-md px-space-md pb-space-sm";
 
                 const statusBadge = document.querySelector(
@@ -862,7 +886,7 @@ function _updatePublishUI(status) {
     const btnSoal = document.getElementById("btn-soal-baru");
     const btnSave = document.getElementById("btn-save-settings");
     const inputs = document.querySelectorAll(
-        "#s-id-kuis, #s-waktu, #s-satuan, #s-kkm",
+        "#s-waktu, #s-satuan, #s-kkm",
     );
 
     if (isPublished) {

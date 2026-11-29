@@ -49,6 +49,22 @@ function showToast(message, type = 'success') {
     setTimeout(() => toast.remove(), 3000);
 }
 
+async function copyGeneratedId(button) {
+    const value = button.dataset.copyText;
+    if (!value) {
+        showToast('ID belum tersedia.', 'error');
+        return;
+    }
+
+    try {
+        await navigator.clipboard.writeText(value);
+        showToast('ID berhasil disalin.');
+    } catch (error) {
+        console.error('Gagal menyalin ID:', error);
+        showToast('Gagal menyalin ID. Silakan salin secara manual.', 'error');
+    }
+}
+
 // ─── HAPUS KUIS ALL ────────────────────────────────────────────────────────
 async function hapusKuisSidebar(event, materiId) {
     event.preventDefault();

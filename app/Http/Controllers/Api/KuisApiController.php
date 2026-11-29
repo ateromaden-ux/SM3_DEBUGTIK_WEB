@@ -281,7 +281,7 @@ class KuisApiController extends Controller
 
         $soalList = $settings->soalAktif()->get();
 
-        $soalMap = $soalList->keyBy('id');
+        $jawabanBySoal = collect($request->jawaban)->keyBy('id_soal');
 
         $poinDapat = 0;
         $totalPoinNonEssay = 0;
@@ -293,10 +293,8 @@ class KuisApiController extends Controller
             }
         }
 
-        foreach ($request->jawaban as $item) {
-            $soal = $soalMap->get($item['id_soal']);
-            if (! $soal) continue;
-
+        foreach ($soalList as $soal) {
+            $item = $jawabanBySoal->get($soal->id);
             $jawabanSiswa = $item['jawaban'] ?? [];
             $jawabanSiswaArr = is_array($jawabanSiswa) ? $jawabanSiswa : [$jawabanSiswa];
             if (isset($item['teks']) && !in_array($item['teks'], $jawabanSiswaArr)) {
@@ -403,9 +401,14 @@ class KuisApiController extends Controller
             ];
         }
 
-        $persentase = $totalPoinNonEssay > 0 ? (int) round(($poinDapat / $totalPoinNonEssay) * 100) : 0;
+        $persentase = $totalPoinNonEssay > 0
+            ? max(0, min(100, (int) round(($poinDapat / $totalPoinNonEssay) * 100)))
+            : 0;
         $nilaiAkhir = $persentase;
         $lulus = $persentase >= $settings->kkm;
+        $pesan = $lulus
+            ? 'Selamat! Nilaimu sudah memenuhi KKM. Pertahankan semangat belajarmu!'
+            : 'Belum lulus kali ini. Pelajari kembali materi yang belum dikuasai, lalu coba lagi. Jangan menyerah, kamu pasti bisa!';
 
         $user = $request->user();
         if ($user) {
@@ -484,6 +487,7 @@ class KuisApiController extends Controller
                 'total_poin' => $totalPoinNonEssay,
                 'kkm' => $settings->kkm,
                 'lulus' => $lulus,
+                'pesan' => $pesan,
                 'hasil_per_soal' => $hasilPerSoal,
             ],
         ]);

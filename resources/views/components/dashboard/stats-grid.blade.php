@@ -35,10 +35,12 @@
                 'dot'       => 'bg-zinc-700',
             ],
             [
-                'icon'      => 'quiz',
-                'label'     => 'Total Kuis',
-                'value'     => $metrics['total_kuis'],
-                'sub'       => 'Kuis dipublish',
+                'icon'      => 'assignment',
+                'label'     => 'Total Percobaan',
+                'value'     => $metrics['total_percobaan'],
+                'sub'       => $metrics['total_percobaan'] === 1
+                    ? '1 pengerjaan tersimpan'
+                    : $metrics['total_percobaan'].' pengerjaan tersimpan',
                 'accent'    => 'text-rose-600 bg-rose-50 border-rose-200/70',
                 'dot'       => 'bg-rose-600',
             ],

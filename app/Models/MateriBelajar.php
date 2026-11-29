@@ -14,7 +14,6 @@ class MateriBelajar extends Model
         'judul',
         'deskripsi',
         'kategori',
-        'level',
         'konten',
         'estimasi_waktu',
         'tingkat_kesulitan',

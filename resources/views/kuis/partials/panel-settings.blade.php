@@ -50,15 +50,22 @@
 
             {{-- ID Kuis --}}
             <div class="flex flex-col gap-space-2xs mb-space-sm">
-                <label class="font-label-badge text-label-badge uppercase text-outline">
-                    ID Kuis <span class="text-error">*</span>
-                </label>
-                <input id="s-id-kuis" type="text" required
-                    placeholder="Contoh: KUIS-HTML-2024"
+                <label class="font-label-badge text-label-badge uppercase text-outline">ID Kuis</label>
+                <div class="flex gap-space-xs">
+                    <input id="s-id-kuis" type="text" readonly
+                    placeholder="Dibuat otomatis setelah kuis disimpan"
                     value="{{ $settings?->id_kuis ?? '' }}"
-                    {{ $settings?->isPublished() ? 'disabled' : '' }}
-                    class="h-10 px-space-sm rounded-xl bg-surface-container-low border border-outline-variant/30 font-code-inline text-code-inline text-on-surface focus:outline-none focus:border-secondary disabled:opacity-50 disabled:cursor-not-allowed"/>
-                <p class="font-body-sm text-body-sm text-outline">ID ini dipakai sebagai prefix semua soal.</p>
+                    class="min-w-0 flex-1 h-10 px-space-sm rounded-xl bg-surface-container-low border border-outline-variant/30 font-code-inline text-code-inline text-on-surface"/>
+                    @if($settings)
+                    <button type="button"
+                        class="px-space-sm rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface transition-colors"
+                        data-copy-text="{{ $settings->id_kuis }}" onclick="copyGeneratedId(this)"
+                        aria-label="Salin ID kuis">
+                        <span class="material-symbols-outlined text-[18px]">content_copy</span>
+                    </button>
+                    @endif
+                </div>
+                <p class="font-body-sm text-body-sm text-outline">ID kuis dibuat otomatis, tidak dapat diubah, dan menjadi prefix semua soal.</p>
             </div>
 
             {{-- Nama Kuis --}}
@@ -107,6 +114,11 @@
         <div class="flex items-center gap-space-xs">
             <span class="material-symbols-outlined text-outline text-[14px]">badge</span>
             <span class="font-code-inline text-code-inline text-on-surface font-semibold">{{ $settings->id_kuis }}</span>
+            <button type="button" class="text-outline hover:text-on-surface"
+                data-copy-text="{{ $settings->id_kuis }}" onclick="copyGeneratedId(this)"
+                aria-label="Salin ID kuis">
+                <span class="material-symbols-outlined text-[16px]">content_copy</span>
+            </button>
         </div>
         <div class="flex items-center gap-space-2xs text-on-surface-variant">
             <span class="material-symbols-outlined text-[14px]">school</span>

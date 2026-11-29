@@ -68,11 +68,26 @@ class Attachment extends Model
 
     public function isImage(): bool
     {
-        return str_starts_with($this->mime_type, 'image/');
+        return str_starts_with(strtolower((string) $this->mime_type), 'image/');
+    }
+
+    public function isPreviewableImage(): bool
+    {
+        return \in_array(strtolower((string) $this->mime_type), [
+            'image/jpeg',
+            'image/png',
+            'image/gif',
+            'image/webp',
+        ], true);
     }
 
     public function isPdf(): bool
     {
-        return $this->mime_type === 'application/pdf';
+        return strtolower((string) $this->mime_type) === 'application/pdf';
+    }
+
+    public function canPreviewInBrowser(): bool
+    {
+        return $this->isPdf() || $this->isPreviewableImage();
     }
 }

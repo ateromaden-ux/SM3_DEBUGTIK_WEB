@@ -28,19 +28,17 @@
             <input type="hidden" id="input-materi-db-id" value=""/>
 
             <div class="flex flex-col gap-space-2xs">
-                <label class="font-label-badge text-label-badge uppercase text-outline">ID Materi (PK) <span class="text-error">*</span></label>
-                <input class="w-full h-10 px-space-sm rounded-xl bg-surface-container-low font-code-inline text-code-inline text-on-surface focus:outline-none focus:bg-surface shadow-sm"
-                       id="input-id-materi" placeholder="Contoh: BKMP-10, HTML-01, TIK-2024" required type="text"/>
-            </div>
-
-            <div class="flex flex-col gap-space-2xs">
-                <label class="font-label-badge text-label-badge uppercase text-outline">Level Materi <span class="text-error">*</span></label>
-                <select class="w-full h-10 px-space-sm rounded-xl bg-surface-container-low font-body-sm text-body-sm text-on-surface focus:outline-none focus:bg-surface shadow-sm cursor-pointer"
-                        id="input-level-materi">
-                    <option value="Pemula">Pemula (Fase E - Kelas X)</option>
-                    <option value="Menengah">Menengah (Fase F - Kelas XI)</option>
-                    <option value="Lanjutan">Lanjutan (Fase F - Kelas XII)</option>
-                </select>
+                <label class="font-label-badge text-label-badge uppercase text-outline">ID Materi</label>
+                <div class="flex gap-space-xs">
+                    <input class="min-w-0 flex-1 h-10 px-space-sm rounded-xl bg-surface-container-low font-code-inline text-code-inline text-on-surface focus:outline-none shadow-sm"
+                           id="input-id-materi" placeholder="Dibuat otomatis setelah disimpan" readonly type="text"/>
+                    <button class="px-space-sm rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface transition-colors disabled:opacity-40"
+                            id="btn-copy-materi-id" type="button" onclick="copyGeneratedId(this)" disabled
+                            aria-label="Salin ID materi">
+                        <span class="material-symbols-outlined text-[18px]">content_copy</span>
+                    </button>
+                </div>
+                <p class="font-body-sm text-body-sm text-outline">ID dibuat otomatis dan tidak dapat diubah.</p>
             </div>
 
             <div class="flex flex-col gap-space-2xs">

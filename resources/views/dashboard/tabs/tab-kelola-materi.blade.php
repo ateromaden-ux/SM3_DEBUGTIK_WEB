@@ -80,14 +80,6 @@
                     $isPublished = $materi->kuisSettings?->isPublished();
                     $icons       = ['code', 'css', 'javascript', 'terminal', 'dataset'];
                     $icon        = $icons[$loop->index % 5];
-
-                    $levelLower  = strtolower($materi->level ?? '');
-                    $levelStyle  = match(true) {
-                        str_contains($levelLower, 'pemula')   => 'bg-emerald-50 text-emerald-700 border-emerald-200/80',
-                        str_contains($levelLower, 'menengah') => 'bg-amber-50 text-amber-700 border-amber-200/80',
-                        str_contains($levelLower, 'lanjut')   => 'bg-rose-50 text-rose-700 border-rose-200/80',
-                        default                               => 'bg-zinc-100 text-zinc-700 border-zinc-200/80',
-                    };
                 @endphp
                 <div class="group flex flex-col md:flex-row md:items-center justify-between gap-4 px-5 py-4 hover:bg-zinc-50/80 transition-colors">
 
@@ -100,12 +92,17 @@
                         {{-- Info Utama --}}
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center gap-1.5 flex-wrap mb-1">
-                                <span class="px-2 py-0.5 rounded-md border font-code-inline text-[10.5px] uppercase tracking-wide {{ $levelStyle }}">
-                                    {{ $materi->level }}
-                                </span>
                                 <span class="px-2 py-0.5 rounded-md bg-blue-50/80 text-blue-700 border border-blue-200/70 font-code-inline text-[10.5px]">
                                     {{ $materi->kategori }}
                                 </span>
+                                <button type="button"
+                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-700 border border-zinc-200/80 font-code-inline text-[10.5px]"
+                                    data-copy-text="{{ $materi->id_materi }}"
+                                    onclick="event.stopPropagation(); copyGeneratedId(this)"
+                                    aria-label="Salin ID materi {{ $materi->id_materi }}">
+                                    {{ $materi->id_materi }}
+                                    <span class="material-symbols-outlined text-[13px]">content_copy</span>
+                                </button>
                                 @if($isPublished)
                                 <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-100 text-zinc-600 border border-zinc-200/70 font-code-inline text-[10.5px]">
                                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
@@ -147,7 +144,6 @@
                                 '{{ addslashes($materi->id_materi) }}',
                                 '{{ addslashes($materi->judul) }}',
                                 '{{ $materi->kategori }}',
-                                '{{ $materi->level }}',
                                 '{{ addslashes($materi->deskripsi ?? '') }}'
                             )"
                             class="w-8 h-8 rounded-lg border border-transparent hover:border-zinc-200 hover:bg-white flex items-center justify-center text-zinc-400 hover:text-zinc-900 transition-colors">

@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 class KelolaKuisController extends Controller
 {
@@ -20,7 +21,8 @@ class KelolaKuisController extends Controller
      */
     public function index()
     {
-        $guru = Auth::guard('guru')->user() ?? Guru::first();
+        $guru = Auth::guard('guru')->user();
+        abort_unless($guru instanceof Guru, 401);
 
         // Semua kuis milik guru ini
         $kuisList = KuisSettings::where('guru_id', $guru->id)
@@ -49,22 +51,35 @@ class KelolaKuisController extends Controller
      */
     public function store(Request $request)
     {
-        $guru = Auth::guard('guru')->user() ?? Guru::first();
+        $guru = Auth::guard('guru')->user();
+        abort_unless($guru instanceof Guru, 401);
 
         $validated = $request->validate([
             'nama_kuis' => ['required', 'string', 'max:150'],
-            'id_kuis' => ['required', 'string', 'max:100', 'unique:kuis_settings,id_kuis'],
             'deskripsi' => ['nullable', 'string'],
             'kkm' => ['required', 'integer', 'min:0', 'max:100'],
         ], [
             'nama_kuis.required' => 'Nama kuis wajib diisi.',
-            'id_kuis.unique' => 'ID Kuis sudah digunakan, pilih yang lain.',
         ]);
 
         $validated['guru_id'] = $guru->id;
         $validated['status'] = 'draft';
 
-        $settings = KuisSettings::create($validated);
+        $settings = DB::transaction(function () use ($validated) {
+            $validated['id_kuis'] = 'TEMP-KUIS-'.substr((string) Str::ulid(), 0, 20);
+            $settings = KuisSettings::create($validated);
+            $baseId = 'KUIS-'.str_pad((string) $settings->getKey(), 5, '0', STR_PAD_LEFT);
+            $generatedId = $baseId;
+            while (KuisSettings::where('id_kuis', $generatedId)
+                ->where('id', '!=', $settings->getKey())
+                ->exists()) {
+                $generatedId = $baseId.'-'.substr((string) Str::ulid(), 0, 8);
+            }
+            $settings->id_kuis = $generatedId;
+            $settings->save();
+
+            return $settings;
+        });
 
         return redirect()
             ->route('kuis.page', $settings->id)

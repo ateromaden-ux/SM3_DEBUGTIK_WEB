@@ -221,14 +221,7 @@
                         @error('nama_kuis')<p class="text-[12px] text-rose-600">{{ $message }}</p>@enderror
                     </div>
 
-                    <div class="flex flex-col gap-1.5">
-                        <label class="text-[12px] font-medium text-zinc-700">ID Kuis (Unik) <span class="text-rose-600">*</span></label>
-                        <input name="id_kuis" type="text" required
-                            placeholder="Contoh: KUIS-UAS-2026"
-                            value="{{ old('id_kuis') }}"
-                            class="h-9 px-3 rounded-lg bg-white border border-zinc-200 font-code-inline text-[13px] text-zinc-900 focus:outline-none focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10"/>
-                        @error('id_kuis')<p class="text-[12px] text-rose-600">{{ $message }}</p>@enderror
-                    </div>
+                    <p class="self-end text-[12px] text-zinc-500 pb-2">ID kuis dibuat otomatis setelah disimpan dan hanya dapat disalin.</p>
                 </div>
 
                 <div class="flex flex-col gap-1.5">
@@ -313,8 +306,9 @@
                     $jumlahSoal  = $kuis->soal->count();
                     $isPublished = $kuis->isPublished();
                 @endphp
+                <div class="flex items-center gap-4 px-5 py-4 hover:bg-zinc-50/80 transition-colors">
                 <a href="{{ route('kuis.page', $kuis->id) }}"
-                   class="group flex items-center justify-between gap-4 px-5 py-4 hover:bg-zinc-50/80 transition-colors">
+                   class="group flex min-w-0 flex-1 items-center justify-between gap-4">
 
                     <div class="flex items-start gap-3.5 min-w-0 flex-1">
                         <div class="w-10 h-10 rounded-lg bg-zinc-50 border border-zinc-200/80 group-hover:bg-white group-hover:border-zinc-300 flex items-center justify-center shrink-0 mt-0.5 transition-colors">
@@ -365,6 +359,7 @@
                     </a>
 
                     <form action="{{ route('kelola-kuis.destroy', $kuis->id) }}" method="POST"
+                          class="shrink-0"
                           data-confirm="Hapus kuis {{ $kuis->nama_kuis ?? $kuis->id_kuis }} beserta semua soalnya? Tindakan ini tidak dapat dibatalkan."
                           onsubmit="return confirm(this.dataset.confirm)">
                         @csrf

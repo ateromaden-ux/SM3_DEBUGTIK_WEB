@@ -71,7 +71,7 @@ CREATE TABLE `users` (
 -- ---------------------------------------------------------------------
 CREATE TABLE `materi_belajar` (
     `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-    `id_materi` VARCHAR(30) NOT NULL COMMENT 'contoh: MAT-HTML-01',
+    `id_materi` VARCHAR(30) NOT NULL COMMENT 'contoh: MOD-00001',
     `guru_id` BIGINT UNSIGNED NOT NULL,
     `judul` VARCHAR(150) NOT NULL,
     `deskripsi` VARCHAR(500) NOT NULL,
@@ -81,11 +81,6 @@ CREATE TABLE `materi_belajar` (
         'JS Dasar',
         'Web Responsif'
     ) NOT NULL,
-    `level` ENUM(
-        'Pemula',
-        'Menengah',
-        'Lanjutan'
-    ) NOT NULL DEFAULT 'Pemula',
     `konten` TEXT NOT NULL,
     `estimasi_waktu` SMALLINT UNSIGNED NOT NULL DEFAULT 45 COMMENT 'menit',
     `tingkat_kesulitan` TINYINT UNSIGNED NOT NULL DEFAULT 1,
@@ -402,7 +397,6 @@ INSERT INTO
         `judul`,
         `deskripsi`,
         `kategori`,
-        `level`,
         `konten`,
         `estimasi_waktu`,
         `tingkat_kesulitan`,
@@ -417,7 +411,6 @@ VALUES (
         'HTML Dasar: Struktur Dokumen & Tag Essential',
         'Materi pengenalan HTML: struktur dokumen, tag HTML, heading, paragraph, link, dan gambar.',
         'HTML Dasar',
-        'Pemula',
         '<p>HTML adalah bahasa markup untuk membuat struktur halaman web.</p>',
         45,
         1,
@@ -432,7 +425,6 @@ VALUES (
         'CSS Dasar: Styling & Layout Box Model',
         'Pengenalan CSS: syntax, selector, property, box model, margin, padding, dan display.',
         'CSS Dasar',
-        'Pemula',
         '<p>CSS mengatur tampilan dan layout elemen HTML.</p>',
         60,
         2,
@@ -447,7 +439,6 @@ VALUES (
         'JavaScript Dasar: Variabel, Function, dan DOM',
         'Pengenalan JavaScript: variabel, tipe data, function, event listener, dan DOM manipulation.',
         'JS Dasar',
-        'Menengah',
         '<p>JavaScript membuat halaman web interaktif.</p>',
         75,
         2,

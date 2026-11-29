@@ -63,6 +63,7 @@ Route::middleware('auth:guru')->group(function () {
     // Lampiran materi di dashboard guru
     Route::get('/api/attachment/materi/{materi}', [AttachmentController::class, 'getByMateri'])->name('api.attachment.materi.get');
     Route::post('/api/attachment/materi/{materi}', [AttachmentController::class, 'storeMateri'])->name('api.attachment.materi.store');
+    Route::get('/api/attachment/{attachment}/view', [AttachmentController::class, 'viewMateri'])->name('api.attachment.materi.view');
     Route::delete('/api/attachment/{attachment}', [AttachmentController::class, 'destroy'])->name('api.attachment.destroy');
 
     // Lampiran soal di editor kuis guru

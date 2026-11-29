@@ -96,6 +96,31 @@ const tabParam = new URLSearchParams(window.location.search).get("tab");
 switchTab(tabParam || "dashboard");
 
 // ─── FILE VIEWER LAMPIRAN MATERI ─────────────────────────────────────────────
+function createAttachmentAction(url, label, icon, downloadName = null) {
+    if (!url) {
+        return null;
+    }
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.className =
+        "inline-flex items-center gap-space-2xs px-space-sm py-space-xs rounded-lg bg-surface hover:bg-surface-container text-on-surface-variant font-body-sm text-body-sm transition-colors";
+    if (downloadName) {
+        link.download = downloadName;
+    }
+
+    const iconElement = document.createElement("span");
+    iconElement.className = "material-symbols-outlined text-[16px]";
+    iconElement.textContent = icon;
+    const labelElement = document.createElement("span");
+    labelElement.textContent = label;
+    link.append(iconElement, labelElement);
+
+    return link;
+}
+
 function lihatFileLampiran(materiId, judulMateri) {
     const modal = document.getElementById("file-viewer-modal");
     const body = document.getElementById("file-viewer-body");
@@ -111,74 +136,98 @@ function lihatFileLampiran(materiId, judulMateri) {
     modal.classList.add("flex");
 
     fetch(`/api/attachment/materi/${materiId}`, {
-        headers: {
-            "X-CSRF-TOKEN": CSRF,
-            Accept: "application/json",
-        },
+        headers: { "X-CSRF-TOKEN": CSRF, Accept: "application/json" },
     })
-        .then((r) => r.json())
+        .then((r) => {
+            if (!r.ok) {
+                throw new Error("Gagal memuat lampiran.");
+            }
+            return r.json();
+        })
         .then((data) => {
-            body.innerHTML = "";
-            if (!data.success || !data.data.length) {
-                body.innerHTML = `
-                    <div class="flex flex-col items-center justify-center py-12 gap-space-sm text-center">
-                        <span class="material-symbols-outlined text-outline text-[36px]">folder_off</span>
-                        <p class="font-body-sm text-body-sm text-outline">Belum ada file lampiran untuk materi ini.</p>
-                    </div>`;
+            body.replaceChildren();
+            if (!data.success || !data.data?.length) {
+                const empty = document.createElement("p");
+                empty.className =
+                    "font-body-sm text-body-sm text-outline text-center py-12";
+                empty.textContent = "Belum ada file lampiran untuk materi ini.";
+                body.appendChild(empty);
                 return;
             }
-            data.data.forEach((f) => {
-                const isImage = f.is_image;
-                const isPdf = f.is_pdf;
-                const icon = isImage
-                    ? "image"
-                    : isPdf
-                      ? "picture_as_pdf"
-                      : "description";
-                const color = isImage
-                    ? "text-primary"
-                    : isPdf
-                      ? "text-error"
-                      : "text-secondary";
 
+            data.data.forEach((file) => {
                 const div = document.createElement("div");
                 div.className =
                     "flex flex-col gap-space-sm rounded-xl bg-surface-container-low p-space-sm";
 
-                let previewHtml = "";
-                if (isImage) {
-                    previewHtml = `
-                        <div class="rounded-lg overflow-hidden bg-surface-container max-h-40">
-                            <img src="${f.url}" alt="${f.nama_file}" class="w-full h-auto object-contain">
-                        </div>`;
-                } else if (isPdf) {
-                    previewHtml = `
-                        <div class="rounded-lg bg-surface-container p-space-md text-center text-outline">
-                            <span class="material-symbols-outlined text-[48px] block mb-space-sm">picture_as_pdf</span>
-                            <p class="font-body-sm text-body-sm">PDF Preview tidak tersedia</p>
-                            <p class="font-label-badge text-label-badge text-outline text-xs mt-space-xs">Silakan unduh untuk melihat</p>
-                        </div>`;
+                if (file.is_image && file.view_url) {
+                    const image = document.createElement("img");
+                    image.src = file.view_url;
+                    image.alt = file.nama_file;
+                    image.className =
+                        "w-full max-h-[60vh] object-contain rounded-lg bg-surface-container";
+                    div.appendChild(image);
+                } else if (file.is_pdf && file.view_url) {
+                    const frame = document.createElement("iframe");
+                    frame.src = file.view_url;
+                    frame.title = `Pratinjau ${file.nama_file}`;
+                    frame.className =
+                        "w-full min-h-[60vh] rounded-lg border border-outline-variant/30 bg-white";
+                    div.appendChild(frame);
+                } else {
+                    const unsupported = document.createElement("p");
+                    unsupported.className =
+                        "font-body-sm text-body-sm text-outline text-center p-space-md";
+                    unsupported.textContent =
+                        "Pratinjau browser tidak tersedia untuk tipe file ini.";
+                    div.appendChild(unsupported);
                 }
 
-                div.innerHTML = `
-                    ${previewHtml}
-                    <div class="flex items-start gap-space-sm">
-                        <span class="material-symbols-outlined ${color} text-[24px] flex-shrink-0 mt-space-xs">${icon}</span>
-                        <div class="flex-1 min-w-0">
-                            <p class="font-body-sm text-body-sm text-on-surface font-semibold truncate">${f.nama_file}</p>
-                            <p class="font-label-badge text-label-badge text-outline">${f.ukuran_readable}</p>
-                        </div>
-                        <a href="${f.url}" target="_blank"
-                            class="flex items-center gap-space-2xs px-space-sm py-space-xs rounded-lg bg-surface-container hover:bg-primary/10 hover:text-primary text-on-surface-variant font-body-sm text-body-sm transition-colors flex-shrink-0">
-                            <span class="material-symbols-outlined text-[16px]">${isImage ? "open_in_new" : "download"}</span>
-                            ${isImage ? "Buka" : "Unduh"}
-                        </a>
-                    </div>`;
+                const details = document.createElement("div");
+                details.className = "flex flex-wrap items-start gap-space-sm";
+                const icon = document.createElement("span");
+                icon.className =
+                    "material-symbols-outlined text-secondary text-[24px] flex-shrink-0 mt-space-xs";
+                icon.textContent = file.icon || "description";
+                const info = document.createElement("div");
+                info.className = "flex-1 min-w-0";
+                const name = document.createElement("p");
+                name.className =
+                    "font-body-sm text-body-sm text-on-surface font-semibold truncate";
+                name.textContent = file.nama_file;
+                const size = document.createElement("p");
+                size.className =
+                    "font-label-badge text-label-badge text-outline";
+                size.textContent = file.ukuran_readable || file.ukuran || "";
+                info.append(name, size);
+
+                const actions = document.createElement("div");
+                actions.className =
+                    "flex items-center gap-space-xs ml-auto";
+                const viewAction = createAttachmentAction(
+                    file.view_url,
+                    "Lihat di tab baru",
+                    "open_in_new",
+                );
+                const downloadAction = createAttachmentAction(
+                    file.url,
+                    "Unduh",
+                    "download",
+                    file.nama_file,
+                );
+                if (viewAction) actions.appendChild(viewAction);
+                if (downloadAction) actions.appendChild(downloadAction);
+                details.append(icon, info, actions);
+                div.appendChild(details);
                 body.appendChild(div);
             });
         })
         .catch(() => {
-            body.innerHTML = `<p class="font-body-sm text-body-sm text-error text-center py-8">Gagal memuat file.</p>`;
+            const error = document.createElement("p");
+            error.className =
+                "font-body-sm text-body-sm text-error text-center py-8";
+            error.textContent = "Gagal memuat file lampiran.";
+            body.replaceChildren(error);
         });
 }
 
@@ -204,6 +253,8 @@ function toggleModal(open) {
             "+ Tambah Materi Belajar Baru";
         document.getElementById("input-materi-db-id").value = "";
         document.getElementById("materi-form").reset();
+        document.getElementById("btn-copy-materi-id").disabled = true;
+        delete document.getElementById("btn-copy-materi-id").dataset.copyText;
         _materiPendingFiles = [];
         renderMateriFilePreview();
         const saved = document.getElementById("materi-saved-attachments");
@@ -214,14 +265,16 @@ function toggleModal(open) {
     }
 }
 
-function openEditorModal(dbId, idMateri, title, category, level, deskripsi) {
+function openEditorModal(dbId, idMateri, title, category, deskripsi) {
     document.getElementById("modal-title").innerText =
         "Edit Materi: " + idMateri;
     document.getElementById("input-materi-db-id").value = dbId;
     document.getElementById("input-id-materi").value = idMateri;
+    const copyButton = document.getElementById("btn-copy-materi-id");
+    copyButton.dataset.copyText = idMateri;
+    copyButton.disabled = false;
     document.getElementById("input-judul-materi").value = title;
     document.getElementById("input-kategori").value = category;
-    document.getElementById("input-level-materi").value = level;
     document.getElementById("input-deskripsi").value = deskripsi || "";
 
     _materiPendingFiles = [];
@@ -275,7 +328,7 @@ function handleMateriSubmit(e) {
     const dbId = document.getElementById("input-materi-db-id").value;
     const isEdit = dbId !== "";
 
-    const hasError = ["input-id-materi", "input-judul-materi"].some((id) => {
+    const hasError = ["input-judul-materi"].some((id) => {
         const el = document.getElementById(id);
         return el && el.classList.contains("ring-error");
     });
@@ -285,10 +338,8 @@ function handleMateriSubmit(e) {
     }
 
     const body = {
-        id_materi: document.getElementById("input-id-materi").value,
         judul: document.getElementById("input-judul-materi").value,
         kategori: document.getElementById("input-kategori").value,
-        level: document.getElementById("input-level-materi").value,
         estimasi_waktu: 0,
         deskripsi: document.getElementById("input-deskripsi").value,
     };
@@ -439,22 +490,62 @@ function renderSavedAttachments(attachments) {
     }
     container.classList.remove("hidden");
     container.classList.add("flex");
-    container.innerHTML = `
-        <span class="font-label-badge text-label-badge uppercase text-outline mb-space-2xs">File tersimpan</span>
-        ${attachments
-            .map(
-                (a) => `
-        <div class="flex items-center gap-space-sm px-space-sm py-space-xs rounded-xl bg-surface-container border border-outline-variant/20" id="saved-att-${a.id}">
-            <span class="material-symbols-outlined text-[18px] ${a.is_pdf ? "text-error" : "text-primary"}">${a.icon}</span>
-            <a href="${a.url}" target="_blank" class="font-body-sm text-body-sm text-primary hover:underline flex-1 truncate">${a.nama_file}</a>
-            <span class="font-label-badge text-label-badge text-outline">${a.ukuran_readable}</span>
-            <button type="button" onclick="deleteAttachment(${a.id}, 'saved-att-${a.id}')"
-                class="w-6 h-6 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-error-container hover:text-error transition-colors">
-                <span class="material-symbols-outlined text-[14px]">delete</span>
-            </button>
-        </div>`,
-            )
-            .join("")}`;
+    container.replaceChildren();
+    const heading = document.createElement("span");
+    heading.className =
+        "font-label-badge text-label-badge uppercase text-outline mb-space-2xs";
+    heading.textContent = "File tersimpan";
+    container.appendChild(heading);
+
+    attachments.forEach((file) => {
+        const row = document.createElement("div");
+        row.id = `saved-att-${file.id}`;
+        row.className =
+            "flex flex-wrap items-center gap-space-sm px-space-sm py-space-xs rounded-xl bg-surface-container border border-outline-variant/20";
+
+        const icon = document.createElement("span");
+        icon.className = `material-symbols-outlined text-[18px] ${
+            file.is_pdf ? "text-error" : "text-primary"
+        }`;
+        icon.textContent = file.icon || "description";
+        const name = document.createElement("span");
+        name.className =
+            "font-body-sm text-body-sm text-on-surface flex-1 min-w-0 truncate";
+        name.textContent = file.nama_file;
+        const size = document.createElement("span");
+        size.className = "font-label-badge text-label-badge text-outline";
+        size.textContent = file.ukuran_readable || file.ukuran || "";
+        row.append(icon, name, size);
+
+        const viewAction = createAttachmentAction(
+            file.view_url,
+            "Lihat",
+            "visibility",
+        );
+        const downloadAction = createAttachmentAction(
+            file.url,
+            "Unduh",
+            "download",
+            file.nama_file,
+        );
+        if (viewAction) row.appendChild(viewAction);
+        if (downloadAction) row.appendChild(downloadAction);
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className =
+            "w-7 h-7 rounded-lg flex items-center justify-center text-on-surface-variant hover:bg-error-container hover:text-error transition-colors";
+        deleteButton.setAttribute("aria-label", `Hapus ${file.nama_file}`);
+        deleteButton.addEventListener("click", () =>
+            deleteAttachment(file.id, row.id),
+        );
+        const deleteIcon = document.createElement("span");
+        deleteIcon.className = "material-symbols-outlined text-[14px]";
+        deleteIcon.textContent = "delete";
+        deleteButton.appendChild(deleteIcon);
+        row.appendChild(deleteButton);
+        container.appendChild(row);
+    });
 }
 
 async function uploadMateriAttachments(materiId) {
@@ -736,19 +827,6 @@ function toggleOpsiJawaban() {}
 toggleOpsiJawaban();
 
 // ─── EVENT LISTENERS: real-time duplicate check ───────────────────────────────
-document
-    .getElementById("input-id-materi")
-    ?.addEventListener("input", function () {
-        const excludeId = document.getElementById("input-materi-db-id").value;
-        debounceCheck(() =>
-            checkMateriDuplicate(
-                "id_materi",
-                this.value.trim(),
-                excludeId,
-                this,
-            ),
-        );
-    });
 document
     .getElementById("input-judul-materi")
     ?.addEventListener("input", function () {

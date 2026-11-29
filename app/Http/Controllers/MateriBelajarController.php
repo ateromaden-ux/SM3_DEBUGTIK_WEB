@@ -10,15 +10,20 @@ use App\Models\MateriBelajar;
 use App\Services\StudentDirectoryService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class MateriBelajarController extends Controller
 {
     /**
-     * Ambil guru yang sedang login, fallback ke guru pertama (dummy mode).
+     * Ambil guru yang sedang login.
      */
     private function getGuru(): Guru
     {
-        return Auth::guard('guru')->user() ?? Guru::first();
+        $guru = Auth::guard('guru')->user();
+        abort_unless($guru instanceof Guru, 401);
+
+        return $guru;
     }
 
     /**
@@ -49,14 +54,27 @@ class MateriBelajarController extends Controller
     public function store(StoreMateriRequest $request)
     {
         $validated = $request->validated();
-
         $validated['guru_id'] = $this->getGuru()->id;
         $validated['published'] = true;
         $validated['deskripsi'] = $validated['deskripsi'] ?? null;
         $validated['konten'] = $validated['konten'] ?? null;
         $validated['tingkat_kesulitan'] = $validated['tingkat_kesulitan'] ?? 1;
 
-        $materi = MateriBelajar::create($validated);
+        $materi = DB::transaction(function () use ($validated) {
+            $validated['id_materi'] = 'TEMP-MOD-'.substr((string) Str::ulid(), 0, 20);
+            $materi = MateriBelajar::create($validated);
+            $baseId = 'MOD-'.str_pad((string) $materi->getKey(), 5, '0', STR_PAD_LEFT);
+            $generatedId = $baseId;
+            while (MateriBelajar::where('id_materi', $generatedId)
+                ->where('id', '!=', $materi->getKey())
+                ->exists()) {
+                $generatedId = $baseId.'-'.substr((string) Str::ulid(), 0, 8);
+            }
+            $materi->id_materi = $generatedId;
+            $materi->save();
+
+            return $materi;
+        });
 
         return response()->json([
             'success' => true,

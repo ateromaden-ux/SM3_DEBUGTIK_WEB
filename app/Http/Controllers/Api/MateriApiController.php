@@ -180,7 +180,6 @@ class MateriApiController extends Controller
             'judul' => $m->judul,
             'deskripsi' => $m->deskripsi,
             'kategori' => $m->kategori,
-            'level' => $m->level,
             'estimasi_waktu' => $m->estimasi_waktu,
             'guru' => $m->guru ? ['name' => $m->guru->name] : null,
             'progres' => [

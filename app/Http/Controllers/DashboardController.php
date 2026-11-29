@@ -6,6 +6,7 @@ use App\Models\Guru;
 use App\Models\KuisSettings;
 use App\Models\MateriBelajar;
 use App\Models\ProgressBelajar;
+use App\Models\RiwayatNilai;
 use App\Services\StudentDirectoryService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -41,12 +42,17 @@ class DashboardController extends Controller
             ->orderBy('created_at', 'desc')
             ->get();
 
+        $totalPercobaan = RiwayatNilai::whereIn('kuis_settings_id', $kuisList->pluck('id'))
+            ->where('jenis', 'kuis')
+            ->count();
+
         // Metrics
         $metrics = [
             'total_modul' => $materiList->count(),
             'total_kuis' => KuisSettings::where('guru_id', $guru->id)
                 ->where('status', 'published')
                 ->count(),
+            'total_percobaan' => $totalPercobaan,
             'total_kuis_draft' => KuisSettings::where('guru_id', $guru->id)
                 ->where('status', 'draft')
                 ->count(),
