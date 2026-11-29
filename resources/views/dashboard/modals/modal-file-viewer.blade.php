@@ -12,7 +12,7 @@
                     <span class="material-symbols-outlined text-secondary text-[20px]">folder_open</span>
                 </div>
                 <div>
-                    <h3 class="font-title-sm text-title-sm font-bold text-on-surface">File Lampiran</h3>
+                    <h3 id="file-viewer-title" class="font-title-sm text-title-sm font-bold text-on-surface">Pratinjau Materi</h3>
                     <p class="font-body-sm text-body-sm text-outline" id="file-viewer-judul">—</p>
                 </div>
             </div>

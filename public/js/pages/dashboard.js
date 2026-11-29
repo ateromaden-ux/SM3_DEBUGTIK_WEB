@@ -121,14 +121,30 @@ function createAttachmentAction(url, label, icon, downloadName = null) {
     return link;
 }
 
-function lihatFileLampiran(materiId, judulMateri) {
+function lihatFileLampiran(materiId, judulMateri, deskripsiMateri = "") {
     const modal = document.getElementById("file-viewer-modal");
     const body = document.getElementById("file-viewer-body");
     const judul = document.getElementById("file-viewer-judul");
+    const title = document.getElementById("file-viewer-title");
     const loading = document.getElementById("file-viewer-loading");
 
     judul.textContent = judulMateri;
-    body.innerHTML = "";
+    title.textContent = "Pratinjau Materi";
+    const description = document.createElement("div");
+    if (deskripsiMateri.trim()) {
+        description.className =
+            "rounded-xl border border-outline-variant/30 bg-surface-container-low p-space-md";
+        const label = document.createElement("p");
+        label.className = "font-label-badge text-label-badge text-outline mb-space-2xs";
+        label.textContent = "Deskripsi materi";
+        const text = document.createElement("p");
+        text.className = "font-body-sm text-body-sm text-on-surface whitespace-pre-wrap";
+        text.textContent = deskripsiMateri;
+        description.append(label, text);
+    }
+
+    body.replaceChildren();
+    if (deskripsiMateri.trim()) body.appendChild(description);
     body.appendChild(loading);
     loading.classList.remove("hidden");
 
@@ -146,6 +162,7 @@ function lihatFileLampiran(materiId, judulMateri) {
         })
         .then((data) => {
             body.replaceChildren();
+            if (deskripsiMateri.trim()) body.appendChild(description);
             if (!data.success || !data.data?.length) {
                 const empty = document.createElement("p");
                 empty.className =
@@ -227,7 +244,9 @@ function lihatFileLampiran(materiId, judulMateri) {
             error.className =
                 "font-body-sm text-body-sm text-error text-center py-8";
             error.textContent = "Gagal memuat file lampiran.";
-            body.replaceChildren(error);
+            body.replaceChildren();
+            if (deskripsiMateri.trim()) body.appendChild(description);
+            body.appendChild(error);
         });
 }
 

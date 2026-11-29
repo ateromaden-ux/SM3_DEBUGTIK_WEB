@@ -57,6 +57,7 @@ class DashboardController extends Controller
                 ->where('status', 'draft')
                 ->count(),
             'total_siswa' => $totalSiswa,
+            'siswa_online' => $studentDirectory->onlineCount(),
         ];
 
         // Materi IDs milik guru ini (termasuk materi yang terikat kuis guru ini)

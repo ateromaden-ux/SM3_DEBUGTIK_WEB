@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ApiToken;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -33,6 +34,33 @@ class StudentDirectoryService
             + User::query()
                 ->where('active', true)
                 ->whereIn('role', ['siswa', 'student'])
+                ->count();
+    }
+
+    public function onlineCount(): int
+    {
+        $recentAccounts = ApiToken::query()
+            ->whereIn('tokenable_type', [Student::class, User::class])
+            ->where('last_used_at', '>=', now()->subMinutes(5))
+            ->select(['tokenable_type', 'tokenable_id'])
+            ->distinct()
+            ->get();
+
+        $studentIds = $recentAccounts
+            ->where('tokenable_type', Student::class)
+            ->pluck('tokenable_id');
+        $userIds = $recentAccounts
+            ->where('tokenable_type', User::class)
+            ->pluck('tokenable_id');
+
+        return Student::query()
+            ->where('active', true)
+            ->whereIn('id', $studentIds)
+            ->count()
+            + User::query()
+                ->where('active', true)
+                ->whereIn('role', ['siswa', 'student'])
+                ->whereIn('id', $userIds)
                 ->count();
     }
 

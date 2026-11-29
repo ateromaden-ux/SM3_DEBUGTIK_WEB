@@ -25,8 +25,7 @@
                 $icons = ['code', 'css', 'javascript', 'terminal', 'dataset'];
                 $icon  = $icons[$loop->index % 5];
             @endphp
-            <div class="group flex items-center gap-3 px-5 py-3.5 hover:bg-zinc-50/80 transition-colors cursor-pointer"
-                 onclick="switchTab('kelola-materi')">
+            <div class="group flex items-center gap-3 px-5 py-3.5 hover:bg-zinc-50/80 transition-colors">
 
                 {{-- Ikon materi --}}
                 <div class="w-9 h-9 rounded-lg bg-zinc-50 border border-zinc-200/80 group-hover:bg-white flex items-center justify-center shrink-0 transition-colors">
@@ -35,9 +34,12 @@
 
                 {{-- Info materi --}}
                 <div class="flex flex-col flex-1 min-w-0">
-                    <span class="text-[13.5px] font-semibold text-zinc-900 truncate group-hover:text-blue-600 transition-colors">
+                    <button type="button"
+                        onclick="lihatFileLampiran({{ (int) $materi->id }}, @js($materi->judul), @js($materi->deskripsi ?? ''))"
+                        class="text-left text-[13.5px] font-semibold text-zinc-900 truncate group-hover:text-blue-600 transition-colors"
+                        aria-label="Lihat materi {{ $materi->judul }}">
                         {{ $materi->judul }}
-                    </span>
+                    </button>
                     @if($materi->deskripsi)
                     <span class="text-[12px] text-zinc-500 mt-0.5 line-clamp-1">{{ $materi->deskripsi }}</span>
                     @endif
@@ -57,14 +59,20 @@
                 </div>
 
                 {{-- Tombol aksi hover --}}
-                <div class="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" title="Lihat materi"
+                        onclick="lihatFileLampiran({{ (int) $materi->id }}, @js($materi->judul), @js($materi->deskripsi ?? ''))"
+                        class="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 transition-colors">
+                        <span class="material-symbols-outlined text-[15px]">visibility</span>
+                        <span class="text-[11px] font-medium">Lihat</span>
+                    </button>
                     <button type="button" title="Edit materi"
                         onclick="event.stopPropagation(); openEditorModal(
-                            '{{ $materi->id }}',
-                            '{{ addslashes($materi->id_materi) }}',
-                            '{{ addslashes($materi->judul) }}',
-                            '{{ $materi->kategori }}',
-                            '{{ addslashes($materi->deskripsi ?? '') }}'
+                            {{ (int) $materi->id }},
+                            @js($materi->id_materi),
+                            @js($materi->judul),
+                            @js($materi->kategori),
+                            @js($materi->deskripsi ?? '')
                         )"
                         class="w-7 h-7 rounded-md border border-zinc-200 bg-white flex items-center justify-center text-zinc-500 hover:text-zinc-900 transition-colors">
                         <span class="material-symbols-outlined text-[15px]">edit</span>

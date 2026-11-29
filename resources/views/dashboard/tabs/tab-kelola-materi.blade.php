@@ -128,11 +128,12 @@
                         {{-- Lampiran (Dengan label agar jelas fungsinya) --}}
                         <button
                             type="button"
-                            title="Kelola file lampiran"
-                            onclick="lihatFileLampiran('{{ $materi->id }}', '{{ addslashes($materi->judul) }}')"
-                            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-zinc-200/90 bg-white hover:bg-zinc-50 hover:border-zinc-300 text-zinc-700 text-[12px] font-medium transition-colors">
-                            <span class="material-symbols-outlined text-[15px] text-zinc-500">folder_open</span>
-                            <span>Lampiran</span>
+                            title="Lihat materi dan lampiran"
+                            onclick="lihatFileLampiran({{ (int) $materi->id }}, @js($materi->judul), @js($materi->deskripsi ?? ''))"
+                            aria-label="Lihat materi {{ $materi->judul }}"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 hover:border-blue-300 text-blue-700 text-[12px] font-medium transition-colors">
+                            <span class="material-symbols-outlined text-[15px]">visibility</span>
+                            <span>Lihat</span>
                         </button>
 
                         {{-- Edit materi --}}
@@ -141,10 +142,10 @@
                             title="Edit materi"
                             onclick="openEditorModal(
                                 '{{ $materi->id }}',
-                                '{{ addslashes($materi->id_materi) }}',
-                                '{{ addslashes($materi->judul) }}',
-                                '{{ $materi->kategori }}',
-                                '{{ addslashes($materi->deskripsi ?? '') }}'
+                                @js($materi->id_materi),
+                                @js($materi->judul),
+                                @js($materi->kategori),
+                                @js($materi->deskripsi ?? '')
                             )"
                             class="w-8 h-8 rounded-lg border border-transparent hover:border-zinc-200 hover:bg-white flex items-center justify-center text-zinc-400 hover:text-zinc-900 transition-colors">
                             <span class="material-symbols-outlined text-[17px]">edit</span>
