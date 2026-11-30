@@ -217,6 +217,7 @@ html[data-sidebar-collapsed="true"] #sidebar-brand-bar {
                 const tabItems = () => Array.from(nav.querySelectorAll('a[data-tab]'));
 
                 nav.addEventListener('pointerdown', (e) => {
+                    if (e.pointerType === 'touch') return;
                     if (e.button !== 0 && e.pointerType === 'mouse') return;
                     isPointerDown = true;
                     isDragging = false;

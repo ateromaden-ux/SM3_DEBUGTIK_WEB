@@ -774,15 +774,14 @@ function saveSettings(e) {
                     kkmRow.classList.remove("hidden");
                 }
 
-                const btnSoal = document.getElementById("btn-soal-baru");
-                if (btnSoal) {
+                document.querySelectorAll("[data-add-soal]").forEach((btnSoal) => {
                     btnSoal.disabled = false;
                     btnSoal.classList.remove(
                         "opacity-50",
                         "cursor-not-allowed",
                     );
                     btnSoal.title = "";
-                }
+                });
 
                 toggleSettings();
             } else {
@@ -885,7 +884,7 @@ function _updatePublishUI(status) {
     const btn = document.getElementById("btn-publish");
     const badge = document.getElementById("status-badge");
     const settingsBadge = document.getElementById("settings-status-badge");
-    const btnSoal = document.getElementById("btn-soal-baru");
+    const btnSoal = document.querySelectorAll("[data-add-soal]");
     const btnSave = document.getElementById("btn-save-settings");
     const inputs = document.querySelectorAll(
         "#s-nama-kuis, #s-waktu, #s-satuan, #s-kkm, #s-acak-soal, #s-acak-jawaban",
@@ -946,12 +945,12 @@ function _updatePublishUI(status) {
         btnSave.disabled = isPublished;
     }
 
-    if (btnSoal) {
-        btnSoal.disabled = isPublished;
-        btnSoal.classList.toggle("opacity-50", isPublished);
-        btnSoal.classList.toggle("cursor-not-allowed", isPublished);
-        btnSoal.title = isPublished ? "Tarik ke Draft untuk menambah soal" : "";
-    }
+    btnSoal.forEach((button) => {
+        button.disabled = isPublished;
+        button.classList.toggle("opacity-50", isPublished);
+        button.classList.toggle("cursor-not-allowed", isPublished);
+        button.title = isPublished ? "Tarik ke Draft untuk menambah soal" : "";
+    });
 
     document.querySelectorAll(".soal-item button").forEach((b) => {
         b.disabled = isPublished;

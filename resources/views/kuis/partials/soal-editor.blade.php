@@ -17,7 +17,7 @@
                 Klik soal di panel kiri untuk mengeditnya, atau mulai tambahkan soal baru.
             </p>
         </div>
-        <button type="button" onclick="newSoal()"
+        <button type="button" data-add-soal onclick="newSoal()"
             class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-[13px] font-medium transition-all">
             <span class="material-symbols-outlined text-[17px]">add</span>
             <span>Buat Soal Pertama</span>

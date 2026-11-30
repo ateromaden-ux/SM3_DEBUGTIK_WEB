@@ -4,8 +4,14 @@
 --}}
 
 {{-- Header daftar soal --}}
-<div class="flex items-center justify-between px-space-md py-space-sm border-b border-outline-variant/20 flex-shrink-0">
+<div data-soal-list-header class="flex items-center justify-between px-space-md py-space-sm border-b border-outline-variant/20 flex-shrink-0">
     <span class="font-title-sm text-title-sm font-bold text-on-surface">Daftar Soal</span>
+    <button type="button" id="btn-soal-baru" data-add-soal onclick="newSoal()"
+        class="inline-flex min-h-11 items-center justify-center gap-1 rounded-lg bg-primary px-3 text-on-primary font-body-sm text-body-sm font-semibold transition-colors hover:bg-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
+        aria-label="Tambah soal">
+        <span class="material-symbols-outlined text-[18px]">add</span>
+        <span>Tambah Soal</span>
+    </button>
 </div>
 
 {{-- Alert: kuis sudah published --}}
