@@ -557,7 +557,7 @@ class KuisApiController extends Controller
 
     private function evaluateAnswer(KuisTik $soal, array $answers): bool
     {
-        $options = array_values($soal->opsi_jawaban ?? []);
+        $options = $this->optionsForQuestion($soal);
         $keys = is_array($soal->kunci_jawaban)
             ? $soal->kunci_jawaban
             : [$soal->kunci_jawaban];

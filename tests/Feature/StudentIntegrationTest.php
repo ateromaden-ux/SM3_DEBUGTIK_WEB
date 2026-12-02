@@ -862,6 +862,55 @@ class StudentIntegrationTest extends TestCase
             ->assertJsonPath('data.hasil_per_soal.0.gambar_opsi.0', '/api/kuis/gambar/'.$optionImage->id);
     }
 
+    public function test_image_only_answer_option_is_scored_correctly(): void
+    {
+        Storage::fake('public');
+        $this->kuisSettings->update(['tampilkan_pembahasan' => true]);
+        $this->soal->update([
+            'tipe' => 'multiple_answer',
+            'opsi_jawaban' => ['Pilihan A', 'Pilihan B'],
+            'kunci_jawaban' => ['C'],
+            'poin' => 100,
+        ]);
+
+        $optionPath = 'attachments/soal/'.$this->soal->id.'/opsi-c-answer.png';
+        Storage::disk('public')->put($optionPath, 'image answer');
+        $optionImage = Attachment::create([
+            'attachable_type' => KuisTik::class,
+            'attachable_id' => $this->soal->id,
+            'nama_file' => 'opsi-C-answer.png',
+            'path' => $optionPath,
+            'mime_type' => 'image/png',
+            'ukuran' => 12,
+            'disk' => 'public',
+        ]);
+
+        $student = Student::create([
+            'name' => 'Siswa Pilihan Gambar',
+            'email' => 'pilihan-gambar@debugtik.test',
+            'password' => 'password123',
+            'active' => true,
+        ]);
+        $headers = ['Authorization' => 'Bearer '.$student->createApiToken('test')];
+
+        $this->getJson("/api/kuis/{$this->materi->id}", $headers)
+            ->assertOk()
+            ->assertJsonPath('data.soal.0.jumlah_jawaban_benar', 1)
+            ->assertJsonPath(
+                'data.soal.0.opsi.2.gambar',
+                '/api/kuis/gambar/'.$optionImage->id
+            );
+
+        $this->postJson("/api/kuis/{$this->materi->id}/submit", [
+            'jawaban' => [
+                ['id_soal' => $this->soal->id, 'jawaban' => ['C']],
+            ],
+        ], $headers)
+            ->assertOk()
+            ->assertJsonPath('data.nilai_percobaan', 100)
+            ->assertJsonPath('data.hasil_per_soal.0.benar', true);
+    }
+
     public function test_quiz_review_is_blocked_when_teacher_has_disabled_it(): void
     {
         $student = Student::create([
