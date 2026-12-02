@@ -184,6 +184,37 @@ class KelolaKuisTest extends TestCase
         $this->assertDatabaseHas('kuis_tik', ['id' => $soal->id, 'pertanyaan' => 'Pertanyaan?']);
     }
 
+    public function test_quiz_cannot_be_published_when_total_points_do_not_exceed_kkm(): void
+    {
+        [$guru, $settings, $soal] = $this->createQuiz();
+        $settings->update(['kkm' => 70]);
+
+        foreach ([69, 70] as $points) {
+            $soal->update(['poin' => $points]);
+
+            $this->actingAs($guru, 'guru')
+                ->postJson(route('api.kuis.publish', $settings))
+                ->assertStatus(422)
+                ->assertJsonPath('success', false)
+                ->assertJsonPath(
+                    'message',
+                    "Jumlah poin seluruh soal ({$points}) harus lebih besar dari KKM (70)."
+                );
+
+            $this->assertDatabaseHas('kuis_settings', [
+                'id' => $settings->id,
+                'status' => 'draft',
+            ]);
+        }
+
+        $soal->update(['poin' => 71]);
+        $this->actingAs($guru, 'guru')
+            ->postJson(route('api.kuis.publish', $settings))
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('status', 'published');
+    }
+
     public function test_quiz_editor_sidebar_links_to_dashboard_sections(): void
     {
         [$guru, $settings] = $this->createQuiz();

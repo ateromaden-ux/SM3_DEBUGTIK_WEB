@@ -10,6 +10,7 @@ use App\Models\ProgressBelajar;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class PdfReaderApiController extends Controller
@@ -158,25 +159,46 @@ class PdfReaderApiController extends Controller
 
         $halamanTerakhir = (int) $validated['halaman_terakhir'];
         $totalHalaman    = (int) $validated['total_halaman'];
-        $isSelesai       = $halamanTerakhir >= $totalHalaman;
+        $progres = DB::transaction(function () use (
+            $user,
+            $materi,
+            $attachment,
+            $halamanTerakhir,
+            $totalHalaman
+        ) {
+            $progres = ProgresBaca::where('user_id', $user->id)
+                ->where('user_type', get_class($user))
+                ->where('attachment_id', $attachment->id)
+                ->lockForUpdate()
+                ->first();
 
-        $progres = ProgresBaca::updateOrCreate(
-            [
-                'user_id'       => $user->id,
-                'user_type'     => get_class($user),
-                'attachment_id' => $attachment->id,
-            ],
-            [
-                'materi_id'        => $materi->id,
-                'halaman_terakhir' => $halamanTerakhir,
-                'total_halaman'    => $totalHalaman,
-                'selesai'          => $isSelesai,
-                'terakhir_dibaca'  => now(),
-            ]
-        );
+            if (! $progres) {
+                $progres = new ProgresBaca([
+                    'user_id' => $user->id,
+                    'user_type' => get_class($user),
+                    'attachment_id' => $attachment->id,
+                ]);
+            }
 
-        // Sinkronkan ke progress_belajar materi
-        $this->syncMateriReadingProgress($user, $materi);
+            $sudahSelesai = (bool) $progres->selesai;
+            $halamanTersimpan = $sudahSelesai
+                ? $totalHalaman
+                : min($totalHalaman, max($halamanTerakhir, (int) $progres->halaman_terakhir));
+            $isSelesai = $sudahSelesai || $halamanTersimpan >= $totalHalaman;
+
+            $progres->fill([
+                'materi_id' => $materi->id,
+                'halaman_terakhir' => $isSelesai ? $totalHalaman : $halamanTersimpan,
+                'total_halaman' => $totalHalaman,
+                'selesai' => $isSelesai,
+                'terakhir_dibaca' => now(),
+            ]);
+            $progres->save();
+
+            $this->syncMateriReadingProgress($user, $materi);
+
+            return $progres;
+        });
 
         return response()->json([
             'success' => true,

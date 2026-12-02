@@ -232,6 +232,73 @@ class KuisApiController extends Controller
         ]);
     }
 
+    public function review(Request $request, $identifier)
+    {
+        $settings = $this->findPublishedSettings($identifier);
+        if (! $settings) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kuis tidak ditemukan atau belum dipublish.',
+            ], 404);
+        }
+
+        if (! $settings->tampilkan_pembahasan) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Preview jawaban tidak diaktifkan untuk kuis ini.',
+            ], 403);
+        }
+
+        $user = $request->user();
+        if (! $user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tidak terautentikasi.',
+            ], 401);
+        }
+
+        $totalSoal = $settings->soalAktif()->count();
+        $attempt = RiwayatNilai::where('user_id', $user->id)
+            ->where('user_type', get_class($user))
+            ->where('kuis_settings_id', $settings->id)
+            ->where('jenis', 'kuis')
+            ->where('total_soal', $totalSoal)
+            ->orderBy('percobaan_ke')
+            ->first();
+
+        if (! $attempt || ! is_array($attempt->jawaban_detail)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Preview percobaan pertama belum tersedia.',
+            ], 404);
+        }
+
+        $totalPoin = collect($attempt->jawaban_detail)
+            ->sum(fn (array $detail) => (int) ($detail['poin_max'] ?? 0));
+        $poinDapat = collect($attempt->jawaban_detail)
+            ->sum(fn (array $detail) => (int) ($detail['poin_dapat'] ?? 0));
+        $nilai = (int) $attempt->nilai;
+        $lulus = $nilai >= $settings->kkm;
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'persentase' => $nilai,
+                'nilai_akhir' => $nilai,
+                'nilai_percobaan' => $nilai,
+                'percobaan_ke' => (int) $attempt->percobaan_ke,
+                'poin_dapat' => $poinDapat,
+                'total_poin' => $totalPoin,
+                'kkm' => (int) $settings->kkm,
+                'lulus' => $lulus,
+                'pesan' => $lulus
+                    ? 'Selamat! Nilaimu sudah memenuhi KKM. Pertahankan semangat belajarmu!'
+                    : 'Belum lulus kali ini. Pelajari kembali materi yang belum dikuasai, lalu coba lagi. Jangan menyerah, kamu pasti bisa!',
+                'hasil_per_soal' => $attempt->jawaban_detail,
+            ],
+        ]);
+    }
+
     public function image(Attachment $attachment)
     {
         if (! $attachment->isImage() || $attachment->attachable_type !== KuisTik::class) {

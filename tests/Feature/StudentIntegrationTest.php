@@ -759,12 +759,48 @@ class StudentIntegrationTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.progres.nilai_kuis', 0)
             ->assertJsonPath('data.0.progres.total_percobaan', 2);
+        $this->getJson("/api/kuis/{$this->materi->id}/review", $headers)
+            ->assertOk()
+            ->assertJsonPath('data.nilai_akhir', 0)
+            ->assertJsonPath('data.percobaan_ke', 1)
+            ->assertJsonPath('data.hasil_per_soal.0.jawaban_siswa.0', '<h1>')
+            ->assertJsonPath('data.hasil_per_soal.0.kunci_jawaban.0', '<p>');
+        $otherStudent = Student::create([
+            'name' => 'Siswa Lain',
+            'email' => 'siswa-lain-review@debugtik.test',
+            'password' => 'password123',
+            'active' => true,
+        ]);
+        $this->getJson("/api/kuis/{$this->materi->id}/review", [
+            'Authorization' => 'Bearer '.$otherStudent->createApiToken('test'),
+        ])->assertNotFound();
         $this->getJson('/api/kuis/rekap', $headers)
             ->assertOk()
             ->assertJsonPath('data.skor_rerata', 0);
         $this->getJson('/api/student/auth/progres-belajar', $headers)
             ->assertOk()
             ->assertJsonPath('data.nilai_rerata_kuis', 0);
+    }
+
+    public function test_quiz_review_is_blocked_when_teacher_has_disabled_it(): void
+    {
+        $student = Student::create([
+            'name' => 'Siswa Preview Nonaktif',
+            'email' => 'preview-nonaktif@debugtik.test',
+            'password' => 'password123',
+            'active' => true,
+        ]);
+        $headers = ['Authorization' => 'Bearer '.$student->createApiToken('test')];
+
+        $this->postJson("/api/kuis/{$this->materi->id}/submit", [
+            'jawaban' => [
+                ['id_soal' => $this->soal->id, 'jawaban' => ['<h1>']],
+            ],
+        ], $headers)->assertOk();
+
+        $this->getJson("/api/kuis/{$this->materi->id}/review", $headers)
+            ->assertStatus(403)
+            ->assertJsonPath('success', false);
     }
 
     public function test_student_submit_kuis_saves_riwayat_and_progress_with_correct_user_type(): void

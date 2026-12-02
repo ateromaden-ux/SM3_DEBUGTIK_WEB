@@ -225,12 +225,21 @@ class KuisTikController extends Controller
      */
     public function publish(KuisSettings $settings)
     {
-        $jumlahSoal = KuisTik::where('kuis_settings_id', $settings->id)->count();
+        $soalList = $settings->soalAktif()->get(['id', 'poin']);
+        $jumlahSoal = $soalList->count();
 
         if ($jumlahSoal === 0) {
             return response()->json([
                 'success' => false,
                 'message' => 'Kuis harus memiliki minimal 1 soal sebelum dipublish.',
+            ], 422);
+        }
+
+        $totalPoin = (int) $soalList->sum('poin');
+        if ($totalPoin <= $settings->kkm) {
+            return response()->json([
+                'success' => false,
+                'message' => "Jumlah poin seluruh soal ({$totalPoin}) harus lebih besar dari KKM ({$settings->kkm}).",
             ], 422);
         }
 
