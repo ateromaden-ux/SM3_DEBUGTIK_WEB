@@ -68,9 +68,9 @@
                     <option value="lab_admin">Lab Admin</option>
                 </select>
             </div>
-            <div class="mb-4">
-                <label class="block text-gray-700">Sekolah</label>
-                <input type="text" name="sekolah" class="w-full border rounded px-3 py-2" required>
+            <div class="mb-4 rounded border bg-gray-50 px-3 py-2 text-sm text-gray-700">
+                Instansi: {{ \App\Models\Guru::FIXED_SCHOOL }}<br>
+                Mata pelajaran: {{ \App\Models\Guru::FIXED_SUBJECT }}
             </div>
             <div class="flex justify-end">
                 <button type="button" onclick="document.getElementById('modal-tambah').classList.add('hidden')" class="mr-2 px-4 py-2 text-gray-600">Batal</button>

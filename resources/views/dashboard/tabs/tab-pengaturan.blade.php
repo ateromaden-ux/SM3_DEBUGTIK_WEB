@@ -71,15 +71,16 @@
 
                         <div class="flex flex-col gap-1.5">
                             <label for="pg-sekolah" class="text-[12px] font-medium text-zinc-700">Instansi / Sekolah</label>
-                            <input id="pg-sekolah" name="sekolah" type="text" value="{{ $guru->sekolah }}"
-                                placeholder="Nama sekolah"
-                                class="h-9 px-3 rounded-lg bg-white border border-zinc-200 text-[13.5px] text-zinc-900 focus:outline-none focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10 transition-all"/>
+                            <input id="pg-sekolah" type="text" value="{{ \App\Models\Guru::FIXED_SCHOOL }}" readonly
+                                aria-readonly="true"
+                                class="h-9 px-3 rounded-lg bg-zinc-50 border border-zinc-200/80 text-[13.5px] text-zinc-500 cursor-not-allowed"/>
                         </div>
 
                         <div class="flex flex-col gap-1.5">
                             <label for="pg-mapel" class="text-[12px] font-medium text-zinc-700">Mata Pelajaran</label>
-                            <input id="pg-mapel" name="mata_pelajaran" type="text" value="{{ $guru->mata_pelajaran ?? 'Teknologi Informasi & Komunikasi' }}"
-                                class="h-9 px-3 rounded-lg bg-white border border-zinc-200 text-[13.5px] text-zinc-900 focus:outline-none focus:border-zinc-900 focus:ring-2 focus:ring-zinc-900/10 transition-all"/>
+                            <input id="pg-mapel" type="text" value="{{ \App\Models\Guru::FIXED_SUBJECT }}" readonly
+                                aria-readonly="true"
+                                class="h-9 px-3 rounded-lg bg-zinc-50 border border-zinc-200/80 text-[13.5px] text-zinc-500 cursor-not-allowed"/>
                         </div>
 
                         <div class="flex flex-col gap-1.5 sm:col-span-2">

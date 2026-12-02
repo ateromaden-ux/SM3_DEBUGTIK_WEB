@@ -17,7 +17,6 @@ class StoreGuruRequest extends FormRequest
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:gurus,email',
             'password' => 'required|string|min:8',
-            'sekolah' => 'nullable|string|max:255',
         ];
     }
 

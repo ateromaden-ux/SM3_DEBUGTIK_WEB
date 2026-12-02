@@ -17,6 +17,9 @@ class Guru extends Authenticatable
 {
     use HasFactory, Notifiable;
 
+    public const FIXED_SCHOOL = 'SMAN 1 KENCONG';
+    public const FIXED_SUBJECT = 'informatika';
+
     protected $fillable = [
         'name', 'email', 'password', 'role', 'nip',
         'sekolah', 'foto_profil', 'tahun_ajaran', 'semester',
@@ -33,6 +36,14 @@ class Guru extends Authenticatable
         'last_login' => 'datetime',
         'password' => 'hashed',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Guru $guru): void {
+            $guru->sekolah = self::FIXED_SCHOOL;
+            $guru->mata_pelajaran = self::FIXED_SUBJECT;
+        });
+    }
 
     public function materisBelajar()
     {

@@ -25,7 +25,8 @@ class AdminController extends Controller
             'email' => $data['email'],
             'password' => $data['password'], // Model auto-hashes karena cast 'hashed'
             'role' => 'teacher',
-            'sekolah' => $data['sekolah'] ?? 'SMA Negeri 1 Jakarta',
+            'sekolah' => Guru::FIXED_SCHOOL,
+            'mata_pelajaran' => Guru::FIXED_SUBJECT,
             'active' => true,
         ]);
 

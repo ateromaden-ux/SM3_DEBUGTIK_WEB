@@ -20,7 +20,6 @@ class SuperAdminController extends Controller
             'email' => 'required|email|unique:gurus,email',
             'password' => 'required|min:6',
             'role' => 'required|in:teacher,lab_admin',
-            'sekolah' => 'required'
         ]);
 
         Guru::create([
@@ -28,7 +27,8 @@ class SuperAdminController extends Controller
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
             'role' => $validated['role'],
-            'sekolah' => $validated['sekolah'],
+            'sekolah' => Guru::FIXED_SCHOOL,
+            'mata_pelajaran' => Guru::FIXED_SUBJECT,
             'active' => true,
         ]);
 

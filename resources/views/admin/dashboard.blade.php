@@ -142,6 +142,10 @@
                         </div>
                     </div>
 
+                    <p class="text-xs text-slate-400">
+                        Instansi: {{ \App\Models\Guru::FIXED_SCHOOL }} · Mata pelajaran: {{ \App\Models\Guru::FIXED_SUBJECT }}
+                    </p>
+
                     <button type="submit" class="w-full mt-2 py-3 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-semibold text-sm shadow-md shadow-sky-500/20 active:scale-[0.99] transition flex items-center justify-center gap-2">
                         <span class="material-symbols-outlined text-lg">add_circle</span>
                         <span>Buat Akun Guru</span>

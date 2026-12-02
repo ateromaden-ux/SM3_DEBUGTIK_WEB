@@ -36,4 +36,31 @@ class GuruProfileTest extends TestCase
 
         $this->assertSame('198512051234567890', $guru->fresh()->nip);
     }
+
+    public function test_teacher_cannot_change_fixed_school_or_subject_in_profile(): void
+    {
+        $guru = Guru::create([
+            'name' => 'Guru Test',
+            'email' => 'guru-fixed-profile@test.com',
+            'password' => 'password123',
+            'role' => 'teacher',
+            'sekolah' => 'SMA Test',
+            'mata_pelajaran' => 'TIK',
+            'active' => true,
+        ]);
+
+        $this->actingAs($guru, 'guru')
+            ->postJson(route('pengaturan.profil'), [
+                'name' => 'Guru Test',
+                'sekolah' => 'Sekolah Berbeda',
+                'mata_pelajaran' => 'Mata Pelajaran Berbeda',
+                'tahun_ajaran' => '2026/2027',
+                'semester' => 'Ganjil',
+            ])
+            ->assertOk()
+            ->assertJson(['success' => true]);
+
+        $this->assertSame(Guru::FIXED_SCHOOL, $guru->fresh()->sekolah);
+        $this->assertSame(Guru::FIXED_SUBJECT, $guru->fresh()->mata_pelajaran);
+    }
 }

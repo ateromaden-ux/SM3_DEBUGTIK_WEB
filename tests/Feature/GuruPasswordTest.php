@@ -30,12 +30,15 @@ class GuruPasswordTest extends TestCase
             'email' => 'guru-baru@test.com',
             'password' => 'password123',
             'role' => 'teacher',
-            'sekolah' => 'SMA Test',
+            'sekolah' => 'Sekolah Berbeda',
+            'mata_pelajaran' => 'Mata Pelajaran Berbeda',
         ])->assertRedirect();
 
         $guru = Guru::where('email', 'guru-baru@test.com')->firstOrFail();
         $this->assertSame('teacher', $guru->role);
         $this->assertTrue(Hash::check('password123', $guru->password));
+        $this->assertSame(Guru::FIXED_SCHOOL, $guru->sekolah);
+        $this->assertSame(Guru::FIXED_SUBJECT, $guru->mata_pelajaran);
     }
 
     public function test_admin_can_change_guru_password()

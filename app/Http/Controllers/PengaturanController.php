@@ -13,7 +13,7 @@ class PengaturanController extends Controller
 {
     /**
      * POST /pengaturan/profil
-     * Update profil guru: nama, sekolah, mata_pelajaran, no_hp,
+     * Update profil guru: nama, no_hp,
      * tahun_ajaran, semester, foto_profil.
      */
     public function updateProfil(Request $request)
@@ -23,8 +23,6 @@ class PengaturanController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'sekolah' => 'nullable|string|max:255',
-            'mata_pelajaran' => 'nullable|string|max:100',
             'no_hp' => 'nullable|string|max:15|regex:/^[0-9]+$/',
             'tahun_ajaran' => 'required|string|max:20',
             'semester' => 'required|in:Ganjil,Genap',
