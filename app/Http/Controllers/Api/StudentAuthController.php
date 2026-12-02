@@ -381,12 +381,12 @@ class StudentAuthController extends Controller
             ->where('user_type', $userType)
             ->where('jenis', 'kuis')
             ->whereIn('kuis_settings_id', $quizIds)
-            ->get(['kuis_settings_id', 'nilai', 'total_soal'])
+            ->get(['kuis_settings_id', 'nilai', 'total_soal', 'percobaan_ke'])
             ->filter(fn (\App\Models\RiwayatNilai $attempt) =>
                 $attempt->total_soal === $jumlahSoalPerKuis->get($attempt->kuis_settings_id)
             )
             ->groupBy('kuis_settings_id')
-            ->map(fn ($attempts) => $attempts->max('nilai'));
+            ->map(fn ($attempts) => (int) $attempts->sortBy('percobaan_ke')->first()->nilai);
         $kuisSelesai = $scoresByQuiz->count();
         $avgNilai = $scoresByQuiz->count() > 0 ? $scoresByQuiz->avg() : 0;
 

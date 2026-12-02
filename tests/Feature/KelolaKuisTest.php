@@ -96,10 +96,14 @@ class KelolaKuisTest extends TestCase
                 'kkm' => $settings->kkm,
                 'acak_soal' => true,
                 'acak_jawaban' => true,
+                'feedback_langsung' => true,
+                'tampilkan_pembahasan' => true,
             ])
             ->assertOk()
             ->assertJsonPath('data.acak_soal', true)
-            ->assertJsonPath('data.acak_jawaban', true);
+            ->assertJsonPath('data.acak_jawaban', true)
+            ->assertJsonPath('data.feedback_langsung', true)
+            ->assertJsonPath('data.tampilkan_pembahasan', true);
 
         $this->actingAs($guru, 'guru')
             ->postJson(route('api.kuis.settings'), [
@@ -108,15 +112,21 @@ class KelolaKuisTest extends TestCase
                 'kkm' => $settings->kkm,
                 'acak_soal' => false,
                 'acak_jawaban' => false,
+                'feedback_langsung' => false,
+                'tampilkan_pembahasan' => false,
             ])
             ->assertOk()
             ->assertJsonPath('data.acak_soal', false)
-            ->assertJsonPath('data.acak_jawaban', false);
+            ->assertJsonPath('data.acak_jawaban', false)
+            ->assertJsonPath('data.feedback_langsung', false)
+            ->assertJsonPath('data.tampilkan_pembahasan', false);
 
         $this->assertDatabaseHas('kuis_settings', [
             'id' => $settings->id,
             'acak_soal' => false,
             'acak_jawaban' => false,
+            'feedback_langsung' => false,
+            'tampilkan_pembahasan' => false,
         ]);
     }
 
@@ -369,6 +379,7 @@ class KelolaKuisTest extends TestCase
             'poin' => 3,
             'urutan' => 2,
         ]);
+        $settings->update(['tampilkan_pembahasan' => true]);
 
         $this->withoutMiddleware()
             ->postJson(route('api.kuis.submit', $settings->id_kuis), [

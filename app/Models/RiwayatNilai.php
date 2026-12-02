@@ -17,10 +17,12 @@ class RiwayatNilai extends Model
         'jenis',
         'nilai',
         'percobaan_ke',
+        'jawaban_detail',
     ];
 
     protected $casts = [
         'total_soal' => 'integer',
+        'jawaban_detail' => 'array',
     ];
 
     public function user()

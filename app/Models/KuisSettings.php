@@ -20,6 +20,8 @@ class KuisSettings extends Model
         'published_at',
         'acak_soal',
         'acak_jawaban',
+        'feedback_langsung',
+        'tampilkan_pembahasan',
     ];
 
     protected $casts = [
@@ -27,6 +29,8 @@ class KuisSettings extends Model
         'published_at' => 'datetime',
         'acak_soal' => 'boolean',
         'acak_jawaban' => 'boolean',
+        'feedback_langsung' => 'boolean',
+        'tampilkan_pembahasan' => 'boolean',
     ];
 
     // ─── Helpers ──────────────────────────────────────────────────────────────

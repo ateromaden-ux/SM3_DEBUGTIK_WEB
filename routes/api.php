@@ -114,6 +114,8 @@ Route::middleware('api.auth')->group(function () {
         ->name('api.kuis.rekap');
     Route::get('/kuis/{identifier}', [KuisApiController::class, 'show'])
         ->name('api.kuis.show');
+    Route::post('/kuis/{identifier}/feedback', [KuisApiController::class, 'feedback'])
+        ->name('api.kuis.feedback');
     Route::post('/kuis/{identifier}/submit', [KuisApiController::class, 'submit'])
         ->name('api.kuis.submit');
 

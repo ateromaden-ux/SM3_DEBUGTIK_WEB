@@ -696,6 +696,8 @@ function saveSettings(e) {
         kkm: document.getElementById("s-kkm").value,
         acak_soal: document.getElementById("s-acak-soal").checked,
         acak_jawaban: document.getElementById("s-acak-jawaban").checked,
+        feedback_langsung: document.getElementById("s-feedback-langsung").checked,
+        tampilkan_pembahasan: document.getElementById("s-tampilkan-pembahasan").checked,
     };
 
     fetch("/api/kuis/settings", {
@@ -887,7 +889,7 @@ function _updatePublishUI(status) {
     const btnSoal = document.querySelectorAll("[data-add-soal]");
     const btnSave = document.getElementById("btn-save-settings");
     const inputs = document.querySelectorAll(
-        "#s-nama-kuis, #s-waktu, #s-satuan, #s-kkm, #s-acak-soal, #s-acak-jawaban",
+        "#s-nama-kuis, #s-waktu, #s-satuan, #s-kkm, #s-acak-soal, #s-acak-jawaban, #s-feedback-langsung, #s-tampilkan-pembahasan",
     );
 
     if (isPublished) {

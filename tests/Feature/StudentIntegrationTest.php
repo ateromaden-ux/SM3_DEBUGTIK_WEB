@@ -244,7 +244,7 @@ class StudentIntegrationTest extends TestCase
             ->assertJsonPath('data.nilai_rerata_kuis', 0);
     }
 
-    public function test_quiz_list_returns_the_best_score_used_for_pass_status(): void
+    public function test_quiz_list_uses_the_first_score_for_the_active_quiz_version(): void
     {
         $student = Student::create([
             'name' => 'Siswa Perbaikan',
@@ -271,21 +271,21 @@ class StudentIntegrationTest extends TestCase
         ]);
 
         $response->assertOk()
-            ->assertJsonPath('data.0.progres.selesai', true)
-            ->assertJsonPath('data.0.progres.nilai_kuis', 85)
+            ->assertJsonPath('data.0.progres.selesai', false)
+            ->assertJsonPath('data.0.progres.nilai_kuis', 0)
             ->assertJsonPath('data.0.progres.total_percobaan', 2);
 
         $this->getJson('/api/kuis/rekap', [
             'Authorization' => 'Bearer ' . $student->createApiToken('test'),
         ])->assertOk()
             ->assertJsonPath('data.tuntas_kuis', 1)
-            ->assertJsonPath('data.skor_rerata', 85);
+            ->assertJsonPath('data.skor_rerata', 0);
 
         $this->getJson('/api/student/auth/progres-belajar', [
             'Authorization' => 'Bearer ' . $student->createApiToken('test'),
         ])->assertOk()
             ->assertJsonPath('data.kuis_selesai', 1)
-            ->assertJsonPath('data.nilai_rerata_kuis', 85);
+            ->assertJsonPath('data.nilai_rerata_kuis', 0);
     }
 
     public function test_new_quiz_does_not_inherit_attempts_from_another_quiz_for_same_materi(): void
@@ -611,7 +611,7 @@ class StudentIntegrationTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('data.nilai_akhir', 0)
-            ->assertJsonPath('data.hasil_per_soal.0.benar', false);
+            ->assertJsonPath('data.hasil_per_soal', []);
 
         $this->assertDatabaseHas('riwayat_nilai', [
             'user_id' => $student->id,
@@ -622,6 +622,7 @@ class StudentIntegrationTest extends TestCase
 
     public function test_multiple_answer_requires_exactly_all_correct_options(): void
     {
+        $this->kuisSettings->update(['tampilkan_pembahasan' => true]);
         $this->soal->update([
             'tipe' => 'multiple_answer',
             'opsi_jawaban' => ['Opsi A', 'Opsi B', 'Opsi C', 'Opsi D'],
@@ -638,7 +639,11 @@ class StudentIntegrationTest extends TestCase
         $this->getJson("/api/kuis/{$this->materi->id}", [
             'Authorization' => "Bearer {$token}",
         ])->assertOk()
-            ->assertJsonPath('data.soal.0.correct_indices', [1, 3]);
+            ->assertJsonMissingPath('data.soal.0.correct_index')
+            ->assertJsonMissingPath('data.soal.0.correct_indices')
+            ->assertJsonMissingPath('data.soal.0.penjelasan')
+            ->assertJsonPath('data.feedback_langsung', false)
+            ->assertJsonPath('data.tampilkan_pembahasan', true);
 
         foreach ([
             [['Opsi B'], false],
@@ -657,8 +662,109 @@ class StudentIntegrationTest extends TestCase
             ]);
 
             $response->assertOk()
-                ->assertJsonPath('data.hasil_per_soal.0.benar', $expectedCorrect);
+                ->assertJsonPath('data.nilai_percobaan', $expectedCorrect ? 100 : 0)
+                ->assertJsonPath('data.nilai_akhir', 0)
+                ->assertJsonPath('data.hasil_per_soal.0.benar', false);
         }
+    }
+
+    public function test_teacher_controls_immediate_feedback_for_quiz_answers(): void
+    {
+        $student = Student::create([
+            'name' => 'Siswa Feedback',
+            'email' => 'feedback@debugtik.test',
+            'password' => 'password123',
+            'active' => true,
+        ]);
+        $headers = ['Authorization' => 'Bearer '.$student->createApiToken('test')];
+        $payload = [
+            'id_soal' => $this->soal->id,
+            'jawaban' => ['<p>'],
+        ];
+
+        $this->postJson("/api/kuis/{$this->materi->id}/feedback", $payload, $headers)
+            ->assertStatus(403);
+
+        $this->kuisSettings->update(['feedback_langsung' => true]);
+        $this->postJson("/api/kuis/{$this->materi->id}/feedback", $payload, $headers)
+            ->assertOk()
+            ->assertJsonPath('data.benar', true)
+            ->assertJsonPath('data.kunci_jawaban', ['<p>']);
+
+        $this->postJson("/api/kuis/{$this->materi->id}/feedback", [
+            'id_soal' => $this->soal->id,
+            'jawaban' => ['<h1>'],
+        ], $headers)
+            ->assertOk()
+            ->assertJsonPath('data.benar', false)
+            ->assertJsonPath('data.kunci_jawaban', ['<p>']);
+    }
+
+    public function test_first_quiz_attempt_remains_official_after_retries(): void
+    {
+        $this->kuisSettings->update(['tampilkan_pembahasan' => true]);
+        $student = Student::create([
+            'name' => 'Siswa Nilai Pertama',
+            'email' => 'nilai-pertama@debugtik.test',
+            'password' => 'password123',
+            'active' => true,
+        ]);
+        $headers = ['Authorization' => 'Bearer '.$student->createApiToken('test')];
+
+        $first = $this->postJson("/api/kuis/{$this->materi->id}/submit", [
+            'jawaban' => [
+                ['id_soal' => $this->soal->id, 'jawaban' => ['<h1>']],
+            ],
+        ], $headers);
+        $first->assertOk()
+            ->assertJsonPath('data.nilai_akhir', 0)
+            ->assertJsonPath('data.percobaan_ke', 1)
+            ->assertJsonPath('data.hasil_per_soal.0.jawaban_siswa.0', '<h1>')
+            ->assertJsonPath('data.hasil_per_soal.0.kunci_jawaban.0', '<p>');
+
+        $retry = $this->postJson("/api/kuis/{$this->materi->id}/submit", [
+            'jawaban' => [
+                ['id_soal' => $this->soal->id, 'jawaban' => ['<p>']],
+            ],
+        ], $headers);
+        $retry->assertOk()
+            ->assertJsonPath('data.nilai_percobaan', 100)
+            ->assertJsonPath('data.nilai_akhir', 0)
+            ->assertJsonPath('data.percobaan_ke', 2)
+            ->assertJsonPath('data.hasil_per_soal.0.benar', false)
+            ->assertJsonPath('data.hasil_per_soal.0.jawaban_siswa.0', '<h1>');
+
+        $this->assertDatabaseHas('riwayat_nilai', [
+            'user_id' => $student->id,
+            'user_type' => Student::class,
+            'kuis_settings_id' => $this->kuisSettings->id,
+            'percobaan_ke' => 1,
+            'nilai' => 0,
+        ]);
+        $this->assertDatabaseHas('riwayat_nilai', [
+            'user_id' => $student->id,
+            'user_type' => Student::class,
+            'kuis_settings_id' => $this->kuisSettings->id,
+            'percobaan_ke' => 2,
+            'nilai' => 100,
+        ]);
+        $this->assertDatabaseHas('progress_belajar', [
+            'user_id' => $student->id,
+            'user_type' => Student::class,
+            'materi_id' => $this->materi->id,
+            'nilai_kuis' => 0,
+        ]);
+
+        $this->getJson('/api/kuis/daftar', $headers)
+            ->assertOk()
+            ->assertJsonPath('data.0.progres.nilai_kuis', 0)
+            ->assertJsonPath('data.0.progres.total_percobaan', 2);
+        $this->getJson('/api/kuis/rekap', $headers)
+            ->assertOk()
+            ->assertJsonPath('data.skor_rerata', 0);
+        $this->getJson('/api/student/auth/progres-belajar', $headers)
+            ->assertOk()
+            ->assertJsonPath('data.nilai_rerata_kuis', 0);
     }
 
     public function test_student_submit_kuis_saves_riwayat_and_progress_with_correct_user_type(): void

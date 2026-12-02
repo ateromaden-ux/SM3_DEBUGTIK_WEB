@@ -139,6 +139,7 @@ class RekapNilaiGrafikTest extends TestCase
                 'user_type' => Student::class,
                 'materi_id' => $materi->id,
                 'kuis_settings_id' => $selectedQuiz->id,
+                'total_soal' => 1,
                 'jenis' => 'kuis',
                 'nilai' => $score,
                 'percobaan_ke' => $attempt + 1,
@@ -149,6 +150,7 @@ class RekapNilaiGrafikTest extends TestCase
             'user_type' => User::class,
             'materi_id' => $materi->id,
             'kuis_settings_id' => $selectedQuiz->id,
+            'total_soal' => 1,
             'jenis' => 'kuis',
             'nilai' => 70,
             'percobaan_ke' => 1,
@@ -158,6 +160,7 @@ class RekapNilaiGrafikTest extends TestCase
             'user_type' => Student::class,
             'materi_id' => $materi->id,
             'kuis_settings_id' => $otherQuiz->id,
+            'total_soal' => 1,
             'jenis' => 'kuis',
             'nilai' => 100,
             'percobaan_ke' => 1,
@@ -173,8 +176,8 @@ class RekapNilaiGrafikTest extends TestCase
 
         $this->assertSame(3, $data['jumlah_siswa']);
         $this->assertSame(2, $data['jumlah_siswa_per_minggu'][$weekIndex]);
-        $this->assertEquals(75, $data['rata_rata_kelas'][$weekIndex]);
-        $this->assertSame(80, $students[Student::class.':'.$student->id]['scores'][$weekIndex]);
+        $this->assertEquals(65, $data['rata_rata_kelas'][$weekIndex]);
+        $this->assertSame(60, $students[Student::class.':'.$student->id]['scores'][$weekIndex]);
         $this->assertSame(70, $students[User::class.':'.$user->id]['scores'][$weekIndex]);
         $this->assertNull($students[Student::class.':'.$studentWithoutScore->id]['scores'][$weekIndex]);
         $this->assertSame(60, $data['kkm']);

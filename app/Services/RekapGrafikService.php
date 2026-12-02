@@ -122,6 +122,15 @@ class RekapGrafikService
                             $query->where($legacyFilter);
                         }
                     }
+                })
+                ->whereNotExists(function ($query) {
+                    $query->selectRaw('1')
+                        ->from('riwayat_nilai as previous_attempt')
+                        ->whereColumn('previous_attempt.user_id', 'riwayat_nilai.user_id')
+                        ->whereColumn('previous_attempt.user_type', 'riwayat_nilai.user_type')
+                        ->whereRaw('COALESCE(previous_attempt.kuis_settings_id, 0) = COALESCE(riwayat_nilai.kuis_settings_id, 0)')
+                        ->whereRaw('COALESCE(previous_attempt.total_soal, 0) = COALESCE(riwayat_nilai.total_soal, 0)')
+                        ->whereColumn('previous_attempt.percobaan_ke', '<', 'riwayat_nilai.percobaan_ke');
                 });
 
             $riwayatBulanIni = collect($riwayatQuery->get())

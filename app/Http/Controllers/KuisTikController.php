@@ -193,6 +193,8 @@ class KuisTikController extends Controller
             'kkm' => 'required|integer|min:0|max:100',
             'acak_soal' => 'sometimes|boolean',
             'acak_jawaban' => 'sometimes|boolean',
+            'feedback_langsung' => 'sometimes|boolean',
+            'tampilkan_pembahasan' => 'sometimes|boolean',
         ]);
 
         $settings = KuisSettings::findOrFail($validated['settings_id']);
@@ -207,6 +209,8 @@ class KuisTikController extends Controller
             'kkm' => $validated['kkm'],
             'acak_soal' => $validated['acak_soal'] ?? $settings->acak_soal,
             'acak_jawaban' => $validated['acak_jawaban'] ?? $settings->acak_jawaban,
+            'feedback_langsung' => $validated['feedback_langsung'] ?? $settings->feedback_langsung,
+            'tampilkan_pembahasan' => $validated['tampilkan_pembahasan'] ?? $settings->tampilkan_pembahasan,
         ]);
 
         return response()->json([

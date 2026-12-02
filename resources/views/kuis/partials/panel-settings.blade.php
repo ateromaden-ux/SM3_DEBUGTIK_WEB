@@ -120,6 +120,26 @@
                         <span class="font-label-badge text-label-badge text-outline">Pilihan jawaban berubah tanpa mengubah kunci jawaban.</span>
                     </span>
                 </label>
+                <label for="s-feedback-langsung" class="flex items-start gap-space-xs cursor-pointer">
+                    <input id="s-feedback-langsung" type="checkbox"
+                        {{ $settings?->feedback_langsung ? 'checked' : '' }}
+                        {{ $settings?->isPublished() ? 'disabled' : '' }}
+                        class="mt-1 h-4 w-4 shrink-0 accent-secondary focus:ring-2 focus:ring-secondary disabled:opacity-50"/>
+                    <span class="flex flex-col">
+                        <span class="font-body-sm text-body-sm text-on-surface font-semibold">Tampilkan jawaban benar saat kuis</span>
+                        <span class="font-label-badge text-label-badge text-outline">Siswa langsung mendapat tahu benar atau salah setelah menjawab.</span>
+                    </span>
+                </label>
+                <label for="s-tampilkan-pembahasan" class="flex items-start gap-space-xs cursor-pointer">
+                    <input id="s-tampilkan-pembahasan" type="checkbox"
+                        {{ $settings?->tampilkan_pembahasan ? 'checked' : '' }}
+                        {{ $settings?->isPublished() ? 'disabled' : '' }}
+                        class="mt-1 h-4 w-4 shrink-0 accent-secondary focus:ring-2 focus:ring-secondary disabled:opacity-50"/>
+                    <span class="flex flex-col">
+                        <span class="font-body-sm text-body-sm text-on-surface font-semibold">Tampilkan pembahasan setelah kuis</span>
+                        <span class="font-label-badge text-label-badge text-outline">Siswa dapat melihat jawaban yang dipilih dan jawaban benar setelah nilai keluar.</span>
+                    </span>
+                </label>
             </div>
 
             <button type="submit" id="btn-save-settings"
