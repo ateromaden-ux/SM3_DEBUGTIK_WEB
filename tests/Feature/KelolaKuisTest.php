@@ -257,7 +257,7 @@ class KelolaKuisTest extends TestCase
         $this->assertSame(1, substr_count($html, 'onclick="unpublishKuis()"'));
     }
 
-    public function test_quiz_editor_supports_six_answer_options_including_f(): void
+    public function test_quiz_editor_supports_six_answer_options_without_essay_type(): void
     {
         [$guru, $settings] = $this->createQuiz();
 
@@ -273,7 +273,7 @@ class KelolaKuisTest extends TestCase
             ->assertSee('Maksimal hingga opsi F')
             ->assertSee('data-tipe="pilihan_ganda"', false)
             ->assertSee('data-tipe="multiple_answer"', false)
-            ->assertSee('data-tipe="essay"', false);
+            ->assertDontSee('data-tipe="essay"', false);
 
         $html = $response->getContent();
         $wrapperPosition = strpos($html, '<div id="soal-form-wrapper"');

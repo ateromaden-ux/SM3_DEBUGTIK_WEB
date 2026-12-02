@@ -33,7 +33,6 @@
             @foreach([
                     ['pilihan_ganda', 'radio_button_checked', 'Pilihan Ganda'],
                     ['multiple_answer', 'checklist', 'Multi Jawaban'],
-                    ['essay', 'edit_note', 'Essay'],
                 ] as [$val, $icon, $label])
                 <button type="button" onclick="setTipe('{{ $val }}')" data-tipe="{{ $val }}"
                     class="tipe-btn flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-200 text-zinc-600 hover:border-zinc-400 hover:text-zinc-900 text-[12.5px] font-medium transition-colors whitespace-nowrap">
