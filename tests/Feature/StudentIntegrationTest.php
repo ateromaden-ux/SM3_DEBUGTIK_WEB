@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Attachment;
 use App\Models\Guru;
 use App\Models\KuisSettings;
 use App\Models\KuisTik;
@@ -13,6 +14,7 @@ use App\Models\Student;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class StudentIntegrationTest extends TestCase
@@ -780,6 +782,84 @@ class StudentIntegrationTest extends TestCase
         $this->getJson('/api/student/auth/progres-belajar', $headers)
             ->assertOk()
             ->assertJsonPath('data.nilai_rerata_kuis', 0);
+    }
+
+    public function test_multiple_answer_count_and_images_are_available_in_attempt_review(): void
+    {
+        Storage::fake('public');
+        $this->kuisSettings->update(['tampilkan_pembahasan' => true]);
+        $this->soal->update([
+            'tipe' => 'multiple_answer',
+            'opsi_jawaban' => [null, 'Pilihan B', 'Pilihan C'],
+            'kunci_jawaban' => ['A', 'C'],
+            'poin' => 10,
+        ]);
+
+        $questionPath = 'attachments/soal/'.$this->soal->id.'/question.png';
+        $optionPath = 'attachments/soal/'.$this->soal->id.'/opsi-a-code.png';
+        Storage::disk('public')->put($questionPath, 'question image');
+        Storage::disk('public')->put($optionPath, 'option image');
+
+        $questionImage = Attachment::create([
+            'attachable_type' => KuisTik::class,
+            'attachable_id' => $this->soal->id,
+            'nama_file' => 'question.png',
+            'path' => $questionPath,
+            'mime_type' => 'image/png',
+            'ukuran' => 12,
+            'disk' => 'public',
+        ]);
+        $optionImage = Attachment::create([
+            'attachable_type' => KuisTik::class,
+            'attachable_id' => $this->soal->id,
+            'nama_file' => 'opsi-A-code.png',
+            'path' => $optionPath,
+            'mime_type' => 'image/png',
+            'ukuran' => 12,
+            'disk' => 'public',
+        ]);
+
+        $student = Student::create([
+            'name' => 'Siswa Review Gambar',
+            'email' => 'review-gambar@debugtik.test',
+            'password' => 'password123',
+            'active' => true,
+        ]);
+        $headers = ['Authorization' => 'Bearer '.$student->createApiToken('test')];
+
+        $this->getJson("/api/kuis/{$this->materi->id}", $headers)
+            ->assertOk()
+            ->assertJsonPath('data.soal.0.jumlah_jawaban_benar', 2)
+            ->assertJsonPath('data.soal.0.gambar_pertanyaan.0', '/api/kuis/gambar/'.$questionImage->id)
+            ->assertJsonPath('data.soal.0.opsi.0.gambar', '/api/kuis/gambar/'.$optionImage->id);
+
+        $this->postJson("/api/kuis/{$this->materi->id}/submit", [
+            'jawaban' => [
+                ['id_soal' => $this->soal->id, 'jawaban' => ['A', 'C']],
+            ],
+        ], $headers)
+            ->assertOk()
+            ->assertJsonPath('data.hasil_per_soal.0.jumlah_jawaban_benar', 2)
+            ->assertJsonPath('data.hasil_per_soal.0.opsi.0', 'A')
+            ->assertJsonPath('data.hasil_per_soal.0.gambar_pertanyaan.0', '/api/kuis/gambar/'.$questionImage->id)
+            ->assertJsonPath('data.hasil_per_soal.0.gambar_opsi.0', '/api/kuis/gambar/'.$optionImage->id);
+
+        $attempt = RiwayatNilai::where('user_id', $student->id)
+            ->where('kuis_settings_id', $this->kuisSettings->id)
+            ->firstOrFail();
+        $details = $attempt->jawaban_detail;
+        unset(
+            $details[0]['gambar_pertanyaan'],
+            $details[0]['gambar_opsi'],
+            $details[0]['jumlah_jawaban_benar']
+        );
+        $attempt->update(['jawaban_detail' => $details]);
+
+        $this->getJson("/api/kuis/{$this->materi->id}/review", $headers)
+            ->assertOk()
+            ->assertJsonPath('data.hasil_per_soal.0.jumlah_jawaban_benar', 2)
+            ->assertJsonPath('data.hasil_per_soal.0.gambar_pertanyaan.0', '/api/kuis/gambar/'.$questionImage->id)
+            ->assertJsonPath('data.hasil_per_soal.0.gambar_opsi.0', '/api/kuis/gambar/'.$optionImage->id);
     }
 
     public function test_quiz_review_is_blocked_when_teacher_has_disabled_it(): void

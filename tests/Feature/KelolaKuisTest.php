@@ -325,7 +325,11 @@ class KelolaKuisTest extends TestCase
         Storage::fake('public');
         [, $settings, $soal] = $this->createQuiz();
         $settings->update(['status' => 'published']);
-        $soal->update(['opsi_jawaban' => ['gambar 1', 'gambar 2', 'gambar 5']]);
+        $soal->update([
+            'tipe' => 'multiple_answer',
+            'opsi_jawaban' => ['gambar 1', 'gambar 2', 'gambar 5'],
+            'kunci_jawaban' => ['D', 'E'],
+        ]);
 
         $questionPath = 'attachments/soal/'.$soal->id.'/question.png';
         Storage::disk('public')->put($questionPath, 'question image');
@@ -361,6 +365,7 @@ class KelolaKuisTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.soal.0.gambar_pertanyaan.0', '/api/kuis/gambar/'.$questionAttachmentId)
             ->assertJsonCount(5, 'data.soal.0.opsi')
+            ->assertJsonPath('data.soal.0.jumlah_jawaban_benar', 2)
             ->assertJsonPath('data.soal.0.opsi.3.gambar', '/api/kuis/gambar/'.$optionAttachmentIds['D'])
             ->assertJsonPath('data.soal.0.opsi.4.gambar', '/api/kuis/gambar/'.$optionAttachmentIds['E'])
             ->assertJsonPath('data.soal.0.opsi.4.teks', '');

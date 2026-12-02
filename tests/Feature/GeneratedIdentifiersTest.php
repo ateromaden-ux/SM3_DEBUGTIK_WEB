@@ -42,6 +42,30 @@ class GeneratedIdentifiersTest extends TestCase
             ->assertJsonMissingPath('data.level');
     }
 
+    public function test_duplicate_material_title_is_rejected_when_saving(): void
+    {
+        $guru = $this->createGuru();
+        MateriBelajar::create([
+            'id_materi' => 'MOD-00001',
+            'guru_id' => $guru->id,
+            'judul' => 'Dasar CSS',
+            'deskripsi' => 'Materi yang sudah ada.',
+            'kategori' => 'CSS Dasar',
+            'konten' => '<p>Konten</p>',
+            'published' => true,
+        ]);
+
+        $this->actingAs($guru, 'guru')
+            ->postJson('/api/kelola-materi', [
+                'judul' => 'Dasar CSS',
+                'kategori' => 'CSS Dasar',
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('judul');
+
+        $this->assertDatabaseCount('materi_belajar', 1);
+    }
+
     public function test_quiz_id_is_generated_and_cannot_be_changed_in_settings(): void
     {
         $guru = $this->createGuru();

@@ -257,7 +257,8 @@ class KuisApiController extends Controller
             ], 401);
         }
 
-        $totalSoal = $settings->soalAktif()->count();
+        $soalRecords = $settings->soalAktif()->with('attachments')->get();
+        $totalSoal = $soalRecords->count();
         $attempt = RiwayatNilai::where('user_id', $user->id)
             ->where('user_type', get_class($user))
             ->where('kuis_settings_id', $settings->id)
@@ -273,6 +274,10 @@ class KuisApiController extends Controller
             ], 404);
         }
 
+        $answerDetails = $this->enrichAnswerDetails(
+            $attempt->jawaban_detail,
+            $soalRecords->keyBy('id')
+        );
         $totalPoin = collect($attempt->jawaban_detail)
             ->sum(fn (array $detail) => (int) ($detail['poin_max'] ?? 0));
         $poinDapat = collect($attempt->jawaban_detail)
@@ -294,7 +299,7 @@ class KuisApiController extends Controller
                 'pesan' => $lulus
                     ? 'Selamat! Nilaimu sudah memenuhi KKM. Pertahankan semangat belajarmu!'
                     : 'Belum lulus kali ini. Pelajari kembali materi yang belum dikuasai, lalu coba lagi. Jangan menyerah, kamu pasti bisa!',
-                'hasil_per_soal' => $attempt->jawaban_detail,
+                'hasil_per_soal' => $answerDetails,
             ],
         ]);
     }
@@ -397,7 +402,7 @@ class KuisApiController extends Controller
             'jawaban.*.jawaban' => 'required|array',
         ]);
 
-        $soalList = $settings->soalAktif()->get();
+        $soalList = $settings->soalAktif()->with('attachments')->get();
         $jawabanBySoal = collect($request->jawaban)->keyBy('id_soal');
         $poinDapat = 0;
         $totalPoinNonEssay = 0;
@@ -523,6 +528,12 @@ class KuisApiController extends Controller
         $hasilResmi = $settings->tampilkan_pembahasan && is_array($official['jawaban_detail'])
             ? $official['jawaban_detail']
             : [];
+        if ($hasilResmi !== []) {
+            $hasilResmi = $this->enrichAnswerDetails(
+                $hasilResmi,
+                $soalList->keyBy('id')
+            );
+        }
         $poinResmi = (int) round(($nilaiResmi / 100) * $totalPoinNonEssay);
 
         return response()->json([
@@ -629,30 +640,14 @@ class KuisApiController extends Controller
 
     private function formatAnswerDetails(KuisTik $soal, array $answers, bool $isCorrect): array
     {
-        $options = array_values($soal->opsi_jawaban ?? []);
-        $keys = is_array($soal->kunci_jawaban)
-            ? $soal->kunci_jawaban
-            : [$soal->kunci_jawaban];
-        $correctIndexes = [];
-
-        if ($soal->tipe !== 'essay') {
-            foreach ($options as $index => $option) {
-                $optionText = strtolower(trim((string) $option));
-                $letter = strtolower(chr(65 + $index));
-                $number = (string) $index;
-                foreach ($keys as $key) {
-                    $normalized = strtolower(trim((string) $key));
-                    if (
-                        $normalized === $optionText
-                        || $normalized === $letter
-                        || $normalized === $number
-                    ) {
-                        $correctIndexes[] = $index;
-                        break;
-                    }
-                }
-            }
-        }
+        $media = $this->formatQuestionMedia($soal);
+        $options = $this->optionsForQuestion($soal, $media);
+        $correctIndexes = $this->correctOptionIndexes($soal, $options);
+        $optionLabels = array_map(
+            fn ($option, $index) => $this->optionLabel($option, $index),
+            $options,
+            array_keys($options)
+        );
 
         $explanations = collect($correctIndexes)
             ->map(fn (int $index) => trim((string) (($soal->penjelasan_opsi ?? [])[$index] ?? '')))
@@ -665,7 +660,10 @@ class KuisApiController extends Controller
             'id_soal' => $soal->id,
             'pertanyaan' => $soal->pertanyaan,
             'tipe' => $soal->tipe,
-            'opsi' => $options,
+            'opsi' => $optionLabels,
+            'gambar_pertanyaan' => $media['gambar_pertanyaan'],
+            'gambar_opsi' => $this->optionImageList($options, $media['gambar_opsi']),
+            'jumlah_jawaban_benar' => count($correctIndexes),
             'jawaban_siswa' => array_values(array_map(
                 static fn ($answer) => (string) $answer,
                 $answers
@@ -673,7 +671,7 @@ class KuisApiController extends Controller
             'kunci_jawaban' => $soal->tipe === 'essay'
                 ? null
                 : array_map(
-                    static fn (int $index) => (string) $options[$index],
+                    fn (int $index) => $optionLabels[$index],
                     $correctIndexes
                 ),
             'penjelasan' => $explanations !== [] ? implode("\n", $explanations) : null,
@@ -685,30 +683,9 @@ class KuisApiController extends Controller
 
     private function formatSoal(KuisTik $soal): array
     {
-        $opsi = $soal->opsi_jawaban ?? [];
-        $gambarOpsi = [];
-        $gambarPertanyaan = [];
-        foreach ($soal->attachments as $attachment) {
-            if (! $attachment->isImage()) {
-                continue;
-            }
-
-            if (preg_match('/^opsi-([A-E])-/i', $attachment->nama_file, $matches)) {
-                $gambarOpsi[strtoupper($matches[1])] = $this->quizImageUrl($attachment);
-            } else {
-                $gambarPertanyaan[] = $this->quizImageUrl($attachment);
-            }
-        }
-
-        if ($gambarOpsi !== []) {
-            $lastImageIndex = max(array_map(
-                static fn ($letter) => ord($letter) - ord('A'),
-                array_keys($gambarOpsi)
-            ));
-            while (count($opsi) <= $lastImageIndex) {
-                $opsi[] = '';
-            }
-        }
+        $media = $this->formatQuestionMedia($soal);
+        $opsi = $this->optionsForQuestion($soal, $media);
+        $gambarOpsi = $media['gambar_opsi'];
 
         $opsiDenganGambar = collect($opsi)->map(function ($option, $index) use ($gambarOpsi) {
             $letter = chr(65 + $index);
@@ -723,11 +700,157 @@ class KuisApiController extends Controller
             'id' => $soal->id,
             'tipe' => $soal->tipe,
             'pertanyaan' => $soal->pertanyaan,
-            'gambar_pertanyaan' => $gambarPertanyaan,
+            'gambar_pertanyaan' => $media['gambar_pertanyaan'],
+            'jumlah_jawaban_benar' => count($this->correctOptionIndexes($soal, $opsi)),
             'poin' => $soal->poin,
             'waktu' => $soal->waktu,
             'opsi' => $opsiDenganGambar,
         ];
+    }
+
+    private function correctOptionIndexes(KuisTik $soal, ?array $options = null): array
+    {
+        if ($soal->tipe === 'essay') {
+            return [];
+        }
+
+        $options ??= $this->optionsForQuestion($soal);
+        $keys = is_array($soal->kunci_jawaban)
+            ? $soal->kunci_jawaban
+            : [$soal->kunci_jawaban];
+        $indexes = [];
+
+        foreach ($options as $index => $option) {
+            $optionText = strtolower(trim((string) $option));
+            $letter = strtolower(chr(65 + $index));
+            $number = (string) $index;
+
+            foreach ($keys as $key) {
+                $normalized = strtolower(trim((string) $key));
+                if ($normalized === '' || $normalized === 'null') {
+                    continue;
+                }
+
+                if (
+                    $normalized === $optionText
+                    || $normalized === $letter
+                    || $normalized === $number
+                ) {
+                    $indexes[] = $index;
+                    break;
+                }
+            }
+        }
+
+        return $indexes;
+    }
+
+    private function optionsForQuestion(KuisTik $soal, ?array $media = null): array
+    {
+        $options = array_values($soal->opsi_jawaban ?? []);
+        $images = ($media ?? $this->formatQuestionMedia($soal))['gambar_opsi'];
+
+        if ($images !== []) {
+            $lastImageIndex = max(array_map(
+                static fn ($letter) => ord($letter) - ord('A'),
+                array_keys($images)
+            ));
+            while (count($options) <= $lastImageIndex) {
+                $options[] = '';
+            }
+        }
+
+        return $options;
+    }
+
+    private function optionLabel($option, int $index): string
+    {
+        $label = trim((string) $option);
+        if ($label === '' || strtolower($label) === 'null') {
+            return chr(65 + $index);
+        }
+
+        return (string) $option;
+    }
+
+    private function formatQuestionMedia(KuisTik $soal): array
+    {
+        $soal->loadMissing('attachments');
+        $gambarOpsi = [];
+        $gambarPertanyaan = [];
+
+        foreach ($soal->attachments as $attachment) {
+            if (! $attachment->isImage()) {
+                continue;
+            }
+
+            if (preg_match('/^opsi-([A-F])-/i', $attachment->nama_file, $matches)) {
+                $gambarOpsi[strtoupper($matches[1])] = $this->quizImageUrl($attachment);
+            } else {
+                $gambarPertanyaan[] = $this->quizImageUrl($attachment);
+            }
+        }
+
+        return [
+            'gambar_pertanyaan' => $gambarPertanyaan,
+            'gambar_opsi' => $gambarOpsi,
+        ];
+    }
+
+    private function optionImageList(array $options, array $images): array
+    {
+        return array_map(
+            static fn (int $index) => $images[chr(65 + $index)] ?? null,
+            array_keys($options)
+        );
+    }
+
+    private function enrichAnswerDetails(array $details, $soalById): array
+    {
+        foreach ($details as $index => $detail) {
+            $soal = $soalById->get($detail['id_soal'] ?? null);
+            if (! $soal) {
+                continue;
+            }
+
+            $media = $this->formatQuestionMedia($soal);
+            $currentOptions = $this->optionsForQuestion($soal, $media);
+            $storedOptions = array_values($detail['opsi'] ?? []);
+            $optionCount = max(count($storedOptions), count($currentOptions));
+            $options = [];
+            for ($optionIndex = 0; $optionIndex < $optionCount; $optionIndex++) {
+                $option = $storedOptions[$optionIndex] ?? $currentOptions[$optionIndex] ?? '';
+                $options[] = $this->optionLabel($option, $optionIndex);
+            }
+
+            $correctIndexes = $this->correctOptionIndexes($soal, $currentOptions);
+            $storedKeys = $detail['kunci_jawaban'] ?? null;
+            if (
+                $soal->tipe !== 'essay'
+                && is_array($storedKeys)
+                && collect($storedKeys)->contains(
+                    fn ($key) => trim((string) $key) === '' || strtolower(trim((string) $key)) === 'null'
+                )
+            ) {
+                $detail['kunci_jawaban'] = array_map(
+                    fn (int $correctIndex) => $options[$correctIndex],
+                    $correctIndexes
+                );
+            }
+
+            $detail['opsi'] = $options;
+            $detail['gambar_pertanyaan'] ??= $media['gambar_pertanyaan'];
+            $detail['gambar_opsi'] ??= $this->optionImageList(
+                $options,
+                $media['gambar_opsi']
+            );
+            $detail['jumlah_jawaban_benar'] ??= is_array($detail['kunci_jawaban'] ?? null)
+                ? count($detail['kunci_jawaban'])
+                : count($correctIndexes);
+            $details[$index] = $detail;
+        }
+
+        return $details;
     }
 
     private function quizImageUrl(Attachment $attachment): string

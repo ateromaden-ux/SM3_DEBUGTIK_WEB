@@ -376,80 +376,145 @@ function openEditorModal(dbId, idMateri, title, category, deskripsi) {
 }
 
 // ─── DUPLICATE CHECK ──────────────────────────────────────────────────────────
-function checkMateriDuplicate(field, value, excludeId, inputEl) {
+let _materiDuplicateCheckSequence = 0;
+
+async function checkMateriDuplicate(field, value, excludeId, inputEl) {
+    const sequence = ++_materiDuplicateCheckSequence;
+    const isCurrent = () =>
+        sequence === _materiDuplicateCheckSequence &&
+        inputEl.value.trim() === value;
+
     if (!value) {
         setFieldState(inputEl, "", "");
-        return;
+        return false;
     }
+
     setFieldState(inputEl, "loading", "Memeriksa...");
     const params = new URLSearchParams({ field, value });
     if (excludeId) {
         params.append("exclude_id", excludeId);
     }
-    fetch(`/api/kelola-materi/check?${params}`, {
-        headers: { "X-CSRF-TOKEN": CSRF },
-    })
-        .then((r) => r.json())
-        .then((d) => {
-            if (d.duplicate) {
-                setFieldState(
-                    inputEl,
-                    "error",
-                    field === "id_materi"
-                        ? "✕ ID sudah digunakan"
-                        : "✕ Judul sudah ada",
-                );
-            } else {
-                setFieldState(inputEl, "ok", "✓ Tersedia");
-            }
-        })
-        .catch(() => setFieldState(inputEl, "", ""));
+
+    try {
+        const response = await fetch(`/api/kelola-materi/check?${params}`, {
+            headers: { "X-CSRF-TOKEN": CSRF },
+        });
+        if (!response.ok) {
+            throw new Error("Gagal memeriksa ketersediaan judul.");
+        }
+
+        const data = await response.json();
+        if (typeof data.duplicate !== "boolean") {
+            throw new Error("Respons pemeriksaan judul tidak valid.");
+        }
+        if (!isCurrent()) {
+            return null;
+        }
+
+        if (data.duplicate) {
+            setFieldState(
+                inputEl,
+                "error",
+                field === "id_materi"
+                    ? "✕ ID sudah digunakan"
+                    : "✕ Judul sudah ada",
+            );
+        } else {
+            setFieldState(inputEl, "ok", "✓ Tersedia");
+        }
+
+        return data.duplicate;
+    } catch (error) {
+        if (isCurrent()) {
+            const message =
+                error instanceof Error
+                    ? error.message
+                    : "Gagal memeriksa judul. Coba lagi.";
+            setFieldState(inputEl, "error", message);
+        }
+        return null;
+    }
 }
 
 // ─── SUBMIT MATERI ────────────────────────────────────────────────────────────
-function handleMateriSubmit(e) {
+async function handleMateriSubmit(e) {
     e.preventDefault();
     const dbId = document.getElementById("input-materi-db-id").value;
     const isEdit = dbId !== "";
+    const titleInput = document.getElementById("input-judul-materi");
+    const title = titleInput.value.trim();
+    const submitButton = document.getElementById("btn-simpan-materi");
+    const originalButtonText = submitButton.textContent;
 
-    const hasError = ["input-judul-materi"].some((id) => {
-        const el = document.getElementById(id);
-        return el && el.classList.contains("ring-error");
-    });
-    if (hasError) {
-        showToast("Perbaiki duplikasi terlebih dahulu", "error");
+    if (submitButton.disabled) {
         return;
     }
 
-    const body = {
-        judul: document.getElementById("input-judul-materi").value,
-        kategori: document.getElementById("input-kategori").value,
-        estimasi_waktu: 0,
-        deskripsi: document.getElementById("input-deskripsi").value,
-    };
+    submitButton.disabled = true;
+    submitButton.textContent = "Memeriksa judul...";
 
-    const url = isEdit ? `/api/kelola-materi/${dbId}` : "/api/kelola-materi";
-    const method = isEdit ? "PUT" : "POST";
+    try {
+        const duplicate = await checkMateriDuplicate(
+            "judul",
+            title,
+            dbId,
+            titleInput,
+        );
+        if (titleInput.value.trim() !== title) {
+            showToast(
+                "Judul berubah saat diperiksa. Silakan simpan kembali.",
+                "error",
+            );
+            return;
+        }
+        if (duplicate === null) {
+            showToast("Judul belum dapat diverifikasi. Coba lagi.", "error");
+            return;
+        }
+        if (duplicate) {
+            showToast(
+                "Judul materi sudah ada, gunakan judul yang berbeda.",
+                "error",
+            );
+            return;
+        }
 
-    fetch(url, { method, headers: apiHeaders(), body: JSON.stringify(body) })
-        .then((r) => r.json())
-        .then(async (data) => {
-            if (data.success) {
-                const savedId = data.data?.id ?? dbId;
-                if (savedId && _materiPendingFiles.length) {
-                    await uploadMateriAttachments(savedId);
-                }
-                showToast(data.message || "Materi berhasil disimpan");
-                toggleModal(false);
-                setTimeout(() => location.reload(), 800);
-            } else {
-                const errors = data.errors
-                    ? Object.values(data.errors).flat().join(", ")
-                    : data.message || "Gagal menyimpan";
-                showToast(errors, "error");
-            }
-        })
-        .catch((err) => showToast("Error: " + err.message, "error"));
+        const body = {
+            judul: title,
+            kategori: document.getElementById("input-kategori").value,
+            estimasi_waktu: 0,
+            deskripsi: document.getElementById("input-deskripsi").value,
+        };
+        const url = isEdit ? `/api/kelola-materi/${dbId}` : "/api/kelola-materi";
+        const method = isEdit ? "PUT" : "POST";
+
+        submitButton.textContent = "Menyimpan...";
+        const response = await fetch(url, {
+            method,
+            headers: { ...apiHeaders(), Accept: "application/json" },
+            body: JSON.stringify(body),
+        });
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+            const errors = data.errors
+                ? Object.values(data.errors).flat().join(", ")
+                : data.message || "Gagal menyimpan";
+            throw new Error(errors);
+        }
+
+        const savedId = data.data?.id ?? dbId;
+        if (savedId && _materiPendingFiles.length) {
+            await uploadMateriAttachments(savedId);
+        }
+        showToast(data.message || "Materi berhasil disimpan");
+        toggleModal(false);
+        setTimeout(() => location.reload(), 800);
+    } catch (error) {
+        showToast("Error: " + error.message, "error");
+    } finally {
+        submitButton.disabled = false;
+        submitButton.textContent = originalButtonText;
+    }
 }
 
 function deleteMateri(dbId) {
@@ -916,6 +981,13 @@ document
     ?.addEventListener("input", function () {
         const excludeId = document.getElementById("input-materi-db-id").value;
         debounceCheck(() =>
-            checkMateriDuplicate("judul", this.value.trim(), excludeId, this),
+            document.getElementById("btn-simpan-materi").disabled
+                ? null
+                : checkMateriDuplicate(
+                      "judul",
+                      this.value.trim(),
+                      excludeId,
+                      this,
+                  ),
         );
     });
