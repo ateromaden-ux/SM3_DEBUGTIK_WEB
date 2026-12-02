@@ -939,6 +939,7 @@ class StudentIntegrationTest extends TestCase
 
         $resStudent->assertStatus(200);
         $studentMateri = collect($resStudent->json('data'))->firstWhere('id', $this->materi->id);
+        $this->assertEquals($this->guru->name, $studentMateri['guru']['name']);
         $this->assertEquals(100, $studentMateri['progres']['nilai_kuis']);
         $this->assertEquals(100, $studentMateri['progres']['persentase_selesai']);
 

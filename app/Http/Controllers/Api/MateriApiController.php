@@ -20,7 +20,7 @@ class MateriApiController extends Controller
         $user = $request->user();
         $userType = $user ? get_class($user) : null;
         $materi = MateriBelajar::where('published', true)
-            ->with(['kuisSettings', 'kuis', 'attachments', 'lab'])
+            ->with(['kuisSettings', 'kuis', 'attachments', 'lab', 'guru'])
             ->with(['progressBelajar' => function ($q) use ($user, $userType) {
                 if ($user) {
                     $q->where('user_id', $user->id)->where('user_type', $userType);
