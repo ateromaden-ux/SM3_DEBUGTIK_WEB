@@ -109,6 +109,12 @@
                 </button>
             </form>
 
+            <a href="{{ asset('downloads/aplikasi-siswa.apk') }}" download="DebugTIK-Siswa.apk"
+               class="mt-5 flex items-center justify-center gap-2 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-semibold text-sky-800 transition-colors hover:bg-sky-100">
+                <span class="material-symbols-outlined text-lg">download</span>
+                <span>Silakan download aplikasi untuk siswa</span>
+            </a>
+
             <p class="mt-6 text-center text-xs text-slate-500">Belum punya akun? Hubungi admin sekolah.</p>
         </div>
 

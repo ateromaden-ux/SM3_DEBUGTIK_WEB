@@ -15,7 +15,9 @@ class SuperAdminController extends Controller
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
+        $v
+        
+        alidated = $request->validate([
             'name' => 'required',
             'email' => 'required|email|unique:gurus,email',
             'password' => 'required|min:6',
